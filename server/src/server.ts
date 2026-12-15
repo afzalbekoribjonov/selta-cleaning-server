@@ -25,6 +25,7 @@ import { startTelegramBot, telegramRouter } from "./routes/telegram";
 import { workRouter } from "./routes/work";
 import { staffRouter } from "./routes/staff";
 import { hrBotRouter, startHrBot } from "./routes/hrbot";
+import { salesRouter } from "./routes/sales";
 
 const app = express();
 
@@ -63,6 +64,7 @@ app.use("/", telegramRouter);
 app.use("/", workRouter);
 app.use("/", staffRouter);
 app.use("/", hrBotRouter);
+app.use("/", salesRouter);
 
 const port = process.env.PORT ? Number(process.env.PORT) : 8080;
 app.listen(port, () => {
