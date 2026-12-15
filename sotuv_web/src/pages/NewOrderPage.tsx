@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   User,
   UserCheck,
@@ -30,6 +30,7 @@ import { addComment } from '@/lib/order-items'
 import type { CatalogItemDraft } from '@/lib/order-items'
 import { describeApiError } from '@/lib/api'
 import { CatalogItemModal } from '@/components/CatalogItemModal'
+import { useToast } from '@/components/ui/Toast'
 
 type ServiceType = 'onsite' | 'pickup' | 'walkin'
 
@@ -65,6 +66,8 @@ const sameAddress = (a: string, b: string) => {
 
 export default function NewOrderPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const toast = useToast()
   const { claims, fullName } = useAuth()
   const { sources } = useOrderSources()
 
@@ -108,6 +111,14 @@ export default function NewOrderPage() {
     setGps(profile.gps)
     // Faqat yangi natija kelganda — maydonlarni xodim keyin o'zi o'zgartiradi.
   }, [lookup])
+
+  // Mijozlar sahifasidan "Buyurtma" — /yangi?tel=901234567
+  useEffect(() => {
+    const tel = params.get('tel')
+    if (tel && phoneDigits(tel).slice(-9).length === 9) handlePhoneChange(phoneDigits(tel).slice(-9))
+    // Faqat ochilganda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function lookUpCustomer(digits: string) {
     const seq = ++lookupSeq.current
@@ -211,7 +222,8 @@ export default function NewOrderPage() {
       }
 
       resetForm()
-      navigate('/', { state: { justCreated: result.orderNumber } })
+      toast.show(`Buyurtma #${result.orderNumber} qabul qilindi`)
+      navigate(`/buyurtmalar?b=${result.orderId}`)
     } catch (e) {
       setError(describeApiError(e))
       setSaving(false)
@@ -219,18 +231,18 @@ export default function NewOrderPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-10 py-10">
-      <div className="mb-8">
-        <h1 className="font-heading text-[28px] font-extrabold text-ink">Yangi buyurtma</h1>
+    <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <div className="mb-5">
+        <h1 className="font-heading text-xl font-extrabold sm:text-2xl text-ink">Yangi buyurtma</h1>
         <p className="mt-1.5 text-sm text-gray-dark">
           Telefon raqamdan boshlang — avval kelgan mijozning ma'lumotlari avtomatik to'ldiriladi
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-4 sm:space-y-6">
           <Section icon={User} title="Mijoz ma'lumotlari">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Telefon raqam">
                 <div className={fieldWrapClass}>
                   <span className="shrink-0 text-sm font-bold text-gray-dark">+998</span>
@@ -304,14 +316,14 @@ export default function NewOrderPage() {
           )}
 
           <Section icon={Package} title="Xizmat turi">
-            <div className="grid grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
               {SERVICE_OPTIONS.map((opt) => {
                 const selected = serviceType === opt.key
                 return (
                   <button
                     key={opt.key}
                     onClick={() => setServiceType(opt.key)}
-                    className={`group flex flex-col items-center gap-2.5 rounded-2xl border-[1.5px] py-6 text-center transition-all ${
+                    className={`group flex flex-col items-center gap-2.5 rounded-2xl border-[1.5px] px-1.5 py-4 text-center transition-all sm:py-6 ${
                       selected ? 'border-brand-primary bg-brand-primary/[0.06] shadow-sm' : 'border-border bg-bg hover:border-brand-primary/30'
                     }`}
                   >
@@ -324,7 +336,7 @@ export default function NewOrderPage() {
                     </div>
                     <div>
                       <p className={`text-sm font-extrabold ${selected ? 'text-brand-primary' : 'text-ink'}`}>{opt.label}</p>
-                      <p className="mt-0.5 text-[11.5px] text-gray-dark">{opt.hint}</p>
+                      <p className="mt-0.5 hidden text-[11.5px] text-gray-dark sm:block">{opt.hint}</p>
                     </div>
                   </button>
                 )
@@ -351,7 +363,7 @@ export default function NewOrderPage() {
                     <button
                       key={key}
                       onClick={() => setOnsiteTariff(key)}
-                      className="w-36 rounded-xl border-[1.5px] px-4 py-3 text-left transition-all"
+                      className="w-[calc(50%-5px)] rounded-xl border-[1.5px] px-4 py-3 text-left transition-all sm:w-36"
                       style={selected ? { background: info.color, borderColor: info.color } : { background: info.bg, borderColor: 'transparent' }}
                     >
                       <p className="text-sm font-extrabold" style={{ color: selected ? 'white' : info.color }}>
@@ -582,7 +594,7 @@ function LookupResult({ lookup, onRetry }: { lookup: Lookup; onRetry: (digits: s
           <p className="truncate text-xs font-semibold text-gray-dark">{details}</p>
         </div>
         <a
-          href={`/qidiruv?tel=${digits}`}
+          href={`/mijozlar?tel=${digits}`}
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-extrabold text-brand-primary hover:bg-brand-primary/10"
@@ -631,7 +643,7 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
       <div className="mb-5 flex items-center gap-2.5">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary">
           <Icon size={16} />

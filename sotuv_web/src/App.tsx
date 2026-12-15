@@ -1,14 +1,20 @@
 import { Suspense, lazy } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/lib/auth-context'
+import { DataProvider } from '@/lib/data-context'
+import { OrderDrawerProvider } from '@/lib/drawer-context'
 import { AppShell } from '@/components/AppShell'
 import { AttendanceGate } from '@/components/AttendanceGate'
-import { FullPageSpinner } from '@/components/Spinner'
+import { FullPageSpinner, Spinner } from '@/components/Spinner'
+import { ToastProvider } from '@/components/ui/Toast'
 
 const LoginPage = lazy(() => import('@/pages/LoginPage'))
-const ActiveOrdersPage = lazy(() => import('@/pages/ActiveOrdersPage'))
+const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
+const OrdersPage = lazy(() => import('@/pages/OrdersPage'))
 const NewOrderPage = lazy(() => import('@/pages/NewOrderPage'))
-const SearchPage = lazy(() => import('@/pages/SearchPage'))
+const CalendarPage = lazy(() => import('@/pages/CalendarPage'))
+const TeamPage = lazy(() => import('@/pages/TeamPage'))
+const CustomersPage = lazy(() => import('@/pages/CustomersPage'))
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, claims, loading } = useAuth()
@@ -18,31 +24,47 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+/** Eski havola: /qidiruv?tel=… -> /mijozlar?tel=… */
+function LegacySearch() {
+  const { search } = useLocation()
+  return <Navigate to={`/mijozlar${search}`} replace />
+}
+
 export default function App() {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/*"
-          element={
-            <RequireAuth>
-              <AttendanceGate>
-                <AppShell>
-                  <Suspense fallback={<FullPageSpinner />}>
-                    <Routes>
-                      <Route index element={<ActiveOrdersPage />} />
-                      <Route path="yangi" element={<NewOrderPage />} />
-                      <Route path="qidiruv" element={<SearchPage />} />
-                      <Route path="*" element={<Navigate to="/" replace />} />
-                    </Routes>
-                  </Suspense>
-                </AppShell>
-              </AttendanceGate>
-            </RequireAuth>
-          }
-        />
-      </Routes>
-    </Suspense>
+    <ToastProvider>
+      <Suspense fallback={<FullPageSpinner />}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/*"
+            element={
+              <RequireAuth>
+                <AttendanceGate>
+                  <DataProvider>
+                    <OrderDrawerProvider>
+                      <AppShell>
+                        <Suspense fallback={<Spinner className="py-24" />}>
+                          <Routes>
+                            <Route index element={<DashboardPage />} />
+                            <Route path="buyurtmalar" element={<OrdersPage />} />
+                            <Route path="yangi" element={<NewOrderPage />} />
+                            <Route path="kalendar" element={<CalendarPage />} />
+                            <Route path="jamoa" element={<TeamPage />} />
+                            <Route path="mijozlar" element={<CustomersPage />} />
+                            <Route path="qidiruv" element={<LegacySearch />} />
+                            <Route path="*" element={<Navigate to="/" replace />} />
+                          </Routes>
+                        </Suspense>
+                      </AppShell>
+                    </OrderDrawerProvider>
+                  </DataProvider>
+                </AttendanceGate>
+              </RequireAuth>
+            }
+          />
+        </Routes>
+      </Suspense>
+    </ToastProvider>
   )
 }

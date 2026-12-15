@@ -50,6 +50,16 @@
       ],
       "port": 5690,
       "url": "http://127.0.0.1:5690"
+    },
+    {
+      "name": "selta_sotuv_demo",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd sotuv_web && npm run dev -- --mode demo --port 5691 --host 127.0.0.1"
+      ],
+      "port": 5691,
+      "url": "http://127.0.0.1:5691"
     }
   ]
 }

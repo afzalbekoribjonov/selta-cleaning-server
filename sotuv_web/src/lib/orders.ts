@@ -55,6 +55,67 @@ export interface Order {
   bonusEarned: number | null
   source: string | null
   intakeMethod: string | null
+  /** Mahsulotlar nusxasi (server: buildItemsMirror) — qo'shimcha o'qishsiz. */
+  items: MirrorItem[]
+  /** Birlik bo'yicha umumiy hajm: { sqm: 12.5, kg: 3, dona: 2 }. */
+  itemUnitTotals: Record<string, number>
+  lastComment: { text: string; authorName: string; at: Date | null } | null
+  /** Nazoratchi biriktirgan dastavchik topshirig'i. */
+  assignment: { driverId: string; driverName: string | null; date: string | null } | null
+  pickedUpBy: string | null
+  pickedUpByName: string | null
+  pickedUpAt: Date | null
+  updatedAt: Date | null
+}
+
+/** Buyurtma hujjatidagi mahsulot nusxasi (`itemsMirror`). */
+export interface MirrorItem {
+  id: string
+  itemNumber: number
+  name: string
+  price: number
+  status: string | null
+  tariff: string | null
+  calcType: string | null
+  qty: number | null
+  category: string | null
+  qcStatus: string | null
+  returnCount: number
+  dueDate: Date | null
+  createdAt: Date | null
+  washedBy: string | null
+  washedAt: Date | null
+  packedBy: string | null
+  packedAt: Date | null
+  deliveredBy: string | null
+  deliveredAt: Date | null
+}
+
+const tsDate = (v: unknown): Date | null => (v as Timestamp | undefined)?.toDate?.() ?? null
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+
+function toMirrorItem(raw: Record<string, unknown>): MirrorItem {
+  return {
+    id: String(raw.id ?? ''),
+    itemNumber: Number(raw.itemNumber ?? 0),
+    name: str(raw.name) ?? 'Mahsulot',
+    price: Number(raw.price ?? 0),
+    status: str(raw.status),
+    tariff: str(raw.tariff),
+    calcType: str(raw.calcType),
+    qty: typeof raw.qty === 'number' ? raw.qty : null,
+    category: str(raw.category),
+    qcStatus: str(raw.qcStatus),
+    returnCount: Number(raw.returnCount ?? 0),
+    dueDate: tsDate(raw.dueDate),
+    createdAt: tsDate(raw.createdAt),
+    washedBy: str(raw.washedBy),
+    washedAt: tsDate(raw.washedAt),
+    packedBy: str(raw.packedBy),
+    packedAt: tsDate(raw.packedAt),
+    deliveredBy: str(raw.deliveredBy),
+    deliveredAt: tsDate(raw.deliveredAt),
+  }
 }
 
 function toOrder(snap: QueryDocumentSnapshot | DocumentSnapshot): Order {
@@ -95,6 +156,20 @@ function toOrder(snap: QueryDocumentSnapshot | DocumentSnapshot): Order {
     bonusEarned: typeof data.bonusEarned === 'number' ? data.bonusEarned : null,
     source: data.source ?? null,
     intakeMethod: data.intakeMethod ?? null,
+    items: Array.isArray(data.itemsMirror) ? data.itemsMirror.map(toMirrorItem) : [],
+    itemUnitTotals: data.itemUnitTotals ?? {},
+    lastComment:
+      data.lastComment && typeof data.lastComment.text === 'string'
+        ? { text: data.lastComment.text, authorName: data.lastComment.authorName ?? '', at: tsDate(data.lastComment.at) }
+        : null,
+    assignment:
+      data.assignment && typeof data.assignment.driverId === 'string'
+        ? { driverId: data.assignment.driverId, driverName: str(data.assignment.driverName), date: str(data.assignment.date) }
+        : null,
+    pickedUpBy: str(data.pickedUpBy),
+    pickedUpByName: str(data.pickedUpByName),
+    pickedUpAt: tsDate(data.pickedUpAt),
+    updatedAt: tsDate(data.updatedAt),
   }
 }
 
@@ -219,6 +294,63 @@ export async function searchOrdersByPhone(phone: string): Promise<Order[]> {
     .map(toOrder)
     .filter((o) => o.phone.replace(/\D/g, '').endsWith(last9))
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+}
+
+/** Yaratilgan sanasi oraliqdagi buyurtmalar (har qanday holat) — eng yangisi birinchi. */
+export const RANGE_LIMIT = 1500
+
+export function subscribeOrdersCreatedBetween(
+  start: Date,
+  end: Date,
+  callback: (orders: Order[]) => void,
+  onError?: (err: Error) => void,
+): () => void {
+  const q = query(
+    collection(db, 'orders'),
+    where('createdAt', '>=', Timestamp.fromDate(start)),
+    where('createdAt', '<', Timestamp.fromDate(end)),
+    orderBy('createdAt', 'desc'),
+    limit(RANGE_LIMIT),
+  )
+  return onSnapshot(
+    q,
+    (snap) => callback(snap.docs.map(toOrder)),
+    (err) => onError?.(err),
+  )
+}
+
+/** Buyurtma raqami bo'yicha (masalan "#1204" qidirilganda, ro'yxatda bo'lmasa). */
+export async function findOrderByNumber(orderNumber: number): Promise<Order | null> {
+  const snap = await getDocs(query(collection(db, 'orders'), where('orderNumber', '==', orderNumber), limit(1)))
+  return snap.docs[0] ? toOrder(snap.docs[0]) : null
+}
+
+export interface StatusHistoryEntry {
+  id: string
+  fromStatus: string | null
+  toStatus: string
+  changedBy: string | null
+  changedAt: Date | null
+  note: string | null
+}
+
+export function subscribeStatusHistory(orderId: string, callback: (rows: StatusHistoryEntry[]) => void): () => void {
+  const q = query(collection(db, 'orders', orderId, 'statusHistory'), orderBy('changedAt', 'asc'))
+  return onSnapshot(q, (snap) =>
+    callback(
+      snap.docs.map((d) => {
+        const x = d.data()
+        return {
+          id: d.id,
+          fromStatus: str(x.fromStatus),
+          toStatus: String(x.toStatus ?? ''),
+          changedBy: str(x.changedBy),
+          changedAt: tsDate(x.changedAt),
+          note: str(x.note),
+        }
+      }),
+    ),
+  )
 }
 
 const GPS_PATTERN = /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/

@@ -24,6 +24,12 @@ export interface OrderItem {
   createdAt?: Date
   status?: string
   washedBy?: string
+  washedAt?: Date
+  packedBy?: string
+  packedAt?: Date
+  rewashedBy?: string
+  returnCount?: number
+  deliveredAt?: Date
   deliveredBy?: string
   deliveredByName?: string
   collectedAmount?: number
@@ -53,6 +59,12 @@ function toOrderItem(id: string, data: Record<string, unknown>): OrderItem {
     createdAt: ts(data.createdAt),
     status: data.status as string | undefined,
     washedBy: data.washedBy as string | undefined,
+    washedAt: ts(data.washedAt),
+    packedBy: data.packedBy as string | undefined,
+    packedAt: ts(data.packedAt),
+    rewashedBy: data.rewashedBy as string | undefined,
+    returnCount: (data.returnCount as number | undefined) ?? 0,
+    deliveredAt: ts(data.deliveredAt),
     deliveredBy: data.deliveredBy as string | undefined,
     deliveredByName: data.deliveredByName as string | undefined,
     collectedAmount: data.collectedAmount as number | undefined,
