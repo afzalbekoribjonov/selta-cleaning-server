@@ -3,6 +3,8 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/lib/auth-context'
 import { DataProvider } from '@/lib/data-context'
 import { OrderDrawerProvider } from '@/lib/drawer-context'
+import { ProfileProvider } from '@/lib/profile-context'
+import { ProfilePrompt } from '@/components/ProfilePrompt'
 import { AppShell } from '@/components/AppShell'
 import { AttendanceGate } from '@/components/AttendanceGate'
 import { FullPageSpinner, Spinner } from '@/components/Spinner'
@@ -15,6 +17,7 @@ const NewOrderPage = lazy(() => import('@/pages/NewOrderPage'))
 const CalendarPage = lazy(() => import('@/pages/CalendarPage'))
 const TeamPage = lazy(() => import('@/pages/TeamPage'))
 const CustomersPage = lazy(() => import('@/pages/CustomersPage'))
+const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, claims, loading } = useAuth()
@@ -42,6 +45,7 @@ export default function App() {
               <RequireAuth>
                 <AttendanceGate>
                   <DataProvider>
+                    <ProfileProvider>
                     <OrderDrawerProvider>
                       <AppShell>
                         <Suspense fallback={<Spinner className="py-24" />}>
@@ -52,12 +56,15 @@ export default function App() {
                             <Route path="kalendar" element={<CalendarPage />} />
                             <Route path="jamoa" element={<TeamPage />} />
                             <Route path="mijozlar" element={<CustomersPage />} />
+                            <Route path="profil" element={<ProfilePage />} />
                             <Route path="qidiruv" element={<LegacySearch />} />
                             <Route path="*" element={<Navigate to="/" replace />} />
                           </Routes>
                         </Suspense>
                       </AppShell>
+                      <ProfilePrompt />
                     </OrderDrawerProvider>
+                    </ProfileProvider>
                   </DataProvider>
                 </AttendanceGate>
               </RequireAuth>

@@ -18,10 +18,11 @@ import {
   ClipboardList,
   ReceiptText,
   ArrowRight,
+  UserRound,
 } from 'lucide-react'
 import { apiPost } from '@/lib/api'
 import { SALARY_METHODS } from '@/lib/salary-methods'
-import { type Employee, formatTenure } from '@/lib/employees'
+import { type Employee, formatTenure, ageFromBirthDate } from '@/lib/employees'
 import { formatDateUz, formatDateTimeUz, UZ_MONTHS_SHORT } from '@/lib/date-utils'
 import { useEmployeeOrders } from '@/hooks/useEmployeeOrders'
 import { usePayrollHistory } from '@/hooks/usePayrollHistory'
@@ -126,6 +127,7 @@ export default function EmployeeDetailPage() {
 
   const dept = getDepartment(employee.department)
   const terminated = employee.status !== 'active'
+  const profileName = [employee.profile?.firstName, employee.profile?.lastName].filter(Boolean).join(' ').trim() || null
   const radialData = [{ name: 'active', value: activityThisMonth.activeDays, fill: 'var(--color-brand-primary)' }]
   const radialMax = Math.max(activityThisMonth.totalDays, 1)
   const tenureLabel = hiredAt ? formatTenure(hiredAt, referenceEnd) : '—'
@@ -151,11 +153,22 @@ export default function EmployeeDetailPage() {
               harfma-harf sinib ketardi. O'z tabiiy kengligida qolsa,
               tugmalar keyingi qatorga tushadi. */}
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 p-2.5 ring-1 ring-white/25 backdrop-blur-sm">
-              <img src="/brand/icon_white.png" alt="Selta Cleaning" className="h-full w-full object-contain" />
-            </div>
+            {employee.profile?.photoUrl ? (
+              <img
+                src={employee.profile.photoUrl}
+                alt={employee.fullName}
+                className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-2 ring-white/40"
+              />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 p-2.5 ring-1 ring-white/25 backdrop-blur-sm">
+                <img src="/brand/icon_white.png" alt="Selta Cleaning" className="h-full w-full object-contain" />
+              </div>
+            )}
             <div className="min-w-0">
               <h1 className="break-words font-heading text-2xl font-extrabold text-white">{employee.fullName}</h1>
+              {profileName && profileName.toLowerCase() !== employee.fullName.trim().toLowerCase() && (
+                <p className="text-sm font-semibold text-white/80">{profileName}</p>
+              )}
               <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-white/85">
                 {dept && <dept.icon size={15} />}
                 {dept?.label ?? employee.department}
@@ -209,6 +222,18 @@ export default function EmployeeDetailPage() {
             <Sparkles size={12} />
             Ish staji: {tenureLabel}
           </span>
+          {employee.profile?.birthDate && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/90">
+              <UserRound size={12} />
+              {ageFromBirthDate(employee.profile.birthDate)} yosh
+              {employee.profile.gender && `, ${employee.profile.gender === 'female' ? 'ayol' : 'erkak'}`}
+            </span>
+          )}
+          {employee.profile && !employee.profile.complete && employee.department === 'dispatcher' && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/70">
+              Profil to'liq emas
+            </span>
+          )}
           {employee.terminatedAt && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-100">
               Bo'shatilgan: {formatDateUz(new Date(employee.terminatedAt))}

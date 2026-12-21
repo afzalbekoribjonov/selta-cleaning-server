@@ -5,6 +5,7 @@
 import { demoStore, Timestamp } from './firestore'
 import { EMPLOYEES } from './fixtures'
 import { DEMO_EMPLOYEE_ID } from './auth'
+import { demoUploads } from './imagekit-upload'
 
 export class ApiError extends Error {
   status: number
@@ -160,8 +161,39 @@ export async function apiPost<T>(path: string, body: Record<string, unknown> = {
   switch (path) {
     case '/staffDirectory':
       return {
-        employees: EMPLOYEES.map((e) => ({ id: e.id, fullName: e.fullName, department: e.department, departmentLabel: LABELS[e.department] ?? e.department, specializations: [], canPack: !!e.canPack, active: true })),
+        employees: EMPLOYEES.map((e) => {
+          const profile = (demoStore.get(`employees/${e.id}`)?.profile ?? {}) as Data
+          const photo = profile.photo as Data | null | undefined
+          return {
+            id: e.id,
+            fullName: e.fullName,
+            displayName: profile.firstName && profile.lastName ? `${profile.firstName} ${profile.lastName}` : e.fullName,
+            photoUrl: (photo?.url as string | undefined) ?? null,
+            department: e.department,
+            departmentLabel: LABELS[e.department] ?? e.department,
+            specializations: [],
+            canPack: !!e.canPack,
+            active: true,
+          }
+        }),
       } as T
+    case '/updateMyProfile': {
+      const p = `employees/${DEMO_EMPLOYEE_ID}`
+      const cur = demoStore.get(p) ?? {}
+      const profile = { ...(cur.profile as Data | undefined), firstName: body.firstName, lastName: body.lastName, birthDate: body.birthDate ?? null, gender: body.gender ?? null }
+      demoStore.set(p, { ...cur, profile })
+      return { ok: true } as T
+    }
+    case '/myProfilePhotoUploadAuth':
+      return { uploadUrl: 'https://upload.imagekit.io/api/v1/files/upload', publicKey: 'demo', token: 'demo', expire: 0, signature: 'demo', folder: `/selta/employees/${DEMO_EMPLOYEE_ID}`, fileName: 'avatar.jpg' } as T
+    case '/setMyProfilePhoto': {
+      const url = demoUploads.get(String(body.fileId))
+      if (!url) throw new ApiError(404, 'not-found', 'Yuklangan rasm topilmadi — qaytadan yuklang')
+      const p = `employees/${DEMO_EMPLOYEE_ID}`
+      const cur = demoStore.get(p) ?? {}
+      demoStore.set(p, { ...cur, profile: { ...(cur.profile as Data | undefined), photo: { fileId: body.fileId, url } } })
+      return { ok: true } as T
+    }
     case '/salesTeamActivity':
       return teamActivity(String(body.from), String(body.to ?? body.from)) as T
     case '/customerBonus': {

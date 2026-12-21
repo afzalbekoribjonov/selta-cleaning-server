@@ -31,6 +31,7 @@ import { subscribeStatusHistory, type Order, type StatusHistoryEntry } from '@/l
 import { subId, type OrderItem } from '@/lib/order-items'
 import { STATUS_CONFIG, TARIFF_CONFIG, colorStageFor, COLOR_STAGE_HEX } from '@/lib/status-config'
 import { useTariffs } from '@/hooks/useTariffs'
+import { useOrderSources } from '@/hooks/useOrderSources'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { formatAmount, formatMoney, unitAmountOf, unitOfCalcType, UNIT_LABELS, UNIT_ORDER } from '@/lib/format'
 import { dateKey, dueLabel, daysUntilDate, formatDateTime, formatDayKey, timeAgo } from '@/lib/uz-dates'
@@ -290,6 +291,7 @@ function Section({ title, icon: Icon, children, action, className }: { title: st
 
 function InfoTab({ order, onTeam, onTab }: { order: Order; onTeam: () => void; onTab: (t: Tab) => void }) {
   const { nameOf } = useStaff()
+  const { nameOf: sourceName } = useOrderSources()
   const due = effectiveDueDate(order)
   const kind = serviceKind(order)
   const total = itemTotal(order)
@@ -360,7 +362,7 @@ function InfoTab({ order, onTeam, onTab }: { order: Order; onTeam: () => void; o
           <InfoRow icon={Phone} label="Telefon" value={formatPhoneDisplay(order.phone)} />
           <InfoRow icon={MapPin} label="Manzil" value={order.location || '—'} />
           <InfoRow icon={SERVICE_ICON[kind]} label="Xizmat turi" value={SERVICE_LABEL[kind]} />
-          {order.source && <InfoRow icon={Tag} label="Manba" value={order.source} />}
+          {order.source && <InfoRow icon={Tag} label="Manba" value={sourceName(order.source)} />}
           <InfoRow
             icon={Clock3}
             label="Qabul qildi"

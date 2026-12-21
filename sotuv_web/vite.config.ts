@@ -17,7 +17,10 @@ function demoModules(): Plugin {
     'firebase/auth': src('demo/auth.ts'),
     'firebase/app': src('demo/app.ts'),
   }
-  const files = new Map([[normalize(src('lib/api.ts')), src('demo/api.ts')]])
+  const files = new Map([
+    [normalize(src('lib/api.ts')), src('demo/api.ts')],
+    [normalize(src('lib/imagekit-upload.ts')), src('demo/imagekit-upload.ts')],
+  ])
   return {
     name: 'selta-demo-modules',
     enforce: 'pre',

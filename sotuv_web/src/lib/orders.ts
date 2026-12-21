@@ -73,6 +73,7 @@ export interface MirrorItem {
   id: string
   itemNumber: number
   name: string
+  productId: string | null
   price: number
   status: string | null
   tariff: string | null
@@ -99,6 +100,7 @@ function toMirrorItem(raw: Record<string, unknown>): MirrorItem {
     id: String(raw.id ?? ''),
     itemNumber: Number(raw.itemNumber ?? 0),
     name: str(raw.name) ?? 'Mahsulot',
+    productId: str(raw.productId),
     price: Number(raw.price ?? 0),
     status: str(raw.status),
     tariff: str(raw.tariff),
@@ -317,6 +319,22 @@ export function subscribeOrdersCreatedBetween(
     (snap) => callback(snap.docs.map(toOrder)),
     (err) => onError?.(err),
   )
+}
+
+/**
+ * Bir martalik o'qish (jonli emas) — o'tgan davr bilan taqqoslash uchun:
+ * u davr deyarli o'zgarmaydi, obuna ochib turishning hojati yo'q.
+ */
+export async function fetchOrdersCreatedBetween(start: Date, end: Date): Promise<Order[]> {
+  const q = query(
+    collection(db, 'orders'),
+    where('createdAt', '>=', Timestamp.fromDate(start)),
+    where('createdAt', '<', Timestamp.fromDate(end)),
+    orderBy('createdAt', 'desc'),
+    limit(RANGE_LIMIT),
+  )
+  const snap = await getDocs(q)
+  return snap.docs.map(toOrder)
 }
 
 /** Buyurtma raqami bo'yicha (masalan "#1204" qidirilganda, ro'yxatda bo'lmasa). */

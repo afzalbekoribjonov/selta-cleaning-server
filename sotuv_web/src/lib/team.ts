@@ -4,7 +4,11 @@ import type { DateRange } from './uz-dates'
 /** server/src/routes/staff.ts:/staffDirectory — barcha xodimlar uchun ochiq. */
 export interface StaffMember {
   id: string
+  /** Kirish nomi (admin belgilagan). */
   fullName: string
+  /** Xodim profilidagi "Ism Familiya" (bo'lmasa — kirish nomi). Eski server javobida yo'q. */
+  displayName?: string
+  photoUrl?: string | null
   department: string
   departmentLabel: string
   specializations: string[]

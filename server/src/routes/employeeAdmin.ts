@@ -7,6 +7,7 @@ import { ApiError, sendError, withAuth, requireAdmin, type AuthedRequest } from 
 import { VALID_PRODUCT_CATEGORIES } from "./products";
 import { BUILTIN_DEPARTMENT_LABELS, SUPERVISOR } from "../lib/roles";
 import { invalidateStaffDirectory } from "./staff";
+import { missingProfileFields, profileOf } from "../lib/employeeProfile";
 
 export const employeeAdminRouter = Router();
 
@@ -139,6 +140,18 @@ employeeAdminRouter.post("/adminListEmployees", withAuth, requireAdmin, async (_
           attendanceEnabledAt: data.attendanceEnabledAt?.toDate?.().toISOString() ?? null,
           createdAt: data.createdAt?.toDate?.().toISOString() ?? null,
           terminatedAt: data.terminatedAt?.toDate?.().toISOString() ?? null,
+          // Xodimning o'zi to'ldirgan profili (sotuv sayti → Profil).
+          profile: (() => {
+            const p = profileOf(data);
+            return {
+              firstName: p.firstName,
+              lastName: p.lastName,
+              birthDate: p.birthDate,
+              gender: p.gender,
+              photoUrl: p.photo?.url ?? null,
+              complete: missingProfileFields(p).length === 0,
+            };
+          })(),
         };
       }),
     });

@@ -1,25 +1,22 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  User,
   UserCheck,
   UserPlus,
-  Phone,
   MapPin,
-  Tag,
   Home,
   Truck,
   Store,
-  Package,
-  MessageSquare,
   Plus,
   X,
-  ShieldCheck,
-  ArrowRight,
+  Info,
   Loader2,
   RotateCw,
+  Check,
+  Circle,
+  Ruler,
 } from 'lucide-react'
-import { TARIFF_CONFIG } from '@/lib/status-config'
+import { TARIFF_CONFIG, TARIFF_ORDER } from '@/lib/status-config'
 import { useOrderSources } from '@/hooks/useOrderSources'
 import { useAuth } from '@/lib/auth-context'
 import { formatUzPhoneInput, phoneDigits } from '@/lib/phone'
@@ -27,29 +24,23 @@ import { createOrder } from '@/lib/orders-api'
 import { customerProfile, searchOrdersByPhone, type Order } from '@/lib/orders'
 import { formatDateUz } from '@/lib/date-utils'
 import { addComment } from '@/lib/order-items'
-import type { CatalogItemDraft } from '@/lib/order-items'
 import { describeApiError } from '@/lib/api'
-import { CatalogItemModal } from '@/components/CatalogItemModal'
+import { groupDigits } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { CatalogItemModal, type DraftLine } from '@/components/CatalogItemModal'
 import { useToast } from '@/components/ui/Toast'
+import { Sheet } from '@/components/ui/primitives'
+import { AffixInput, Field, TextArea, TextInput } from '@/components/ui/form'
 
 type ServiceType = 'onsite' | 'pickup' | 'walkin'
 
 const SERVICE_OPTIONS: { key: ServiceType; label: string; hint: string; icon: typeof Home }[] = [
-  { key: 'onsite', label: 'Joyida yuvish', hint: 'Jamoa mijoz uyiga boradi', icon: Home },
   { key: 'pickup', label: 'Olib kelish', hint: 'Dastavchik olib keladi', icon: Truck },
+  { key: 'onsite', label: 'Joyida yuvish', hint: 'Jamoa mijoz uyiga boradi', icon: Home },
   { key: 'walkin', label: "O'zi keldi", hint: "Mijoz do'konga keldi", icon: Store },
 ]
 
-function formatMoney(v: number): string {
-  return `${Math.round(v).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
-}
-
-const inputClass =
-  'h-11 w-full rounded-xl border border-border bg-bg px-4 text-sm text-ink outline-none transition-colors placeholder:text-gray focus:border-brand-primary focus:bg-surface'
-const textareaClass =
-  'w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-ink outline-none transition-colors placeholder:text-gray focus:border-brand-primary focus:bg-surface'
-const fieldWrapClass =
-  'flex h-11 items-center rounded-xl border border-border bg-bg pl-4 transition-colors focus-within:border-brand-primary focus-within:bg-surface'
+const money = (v: number) => `${groupDigits(v)} so'm`
 
 /** Telefon bo'yicha mijoz tekshiruvi; `failed` — mijoz yangi ekani ANIQ emas. */
 type Lookup =
@@ -80,11 +71,17 @@ export default function NewOrderPage() {
   const [serviceType, setServiceType] = useState<ServiceType | null>(null)
   const [source, setSource] = useState<string | null>(null)
   const [onsiteTariff, setOnsiteTariff] = useState('standart')
-  const [draftItems, setDraftItems] = useState<CatalogItemDraft[]>([])
+  const [lines, setLines] = useState<DraftLine[]>([])
   const [itemModalOpen, setItemModalOpen] = useState(false)
   const [zeroItemsConfirmOpen, setZeroItemsConfirmOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [submitted, setSubmitted] = useState(false)
+
+  const phoneRef = useRef<HTMLInputElement>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const locationRef = useRef<HTMLTextAreaElement>(null)
+  const serviceRef = useRef<HTMLDivElement>(null)
 
   // --- Telefon bo'yicha mijozni tekshirish ---
   const [lookup, setLookup] = useState<Lookup>({ status: 'idle' })
@@ -110,6 +107,7 @@ export default function NewOrderPage() {
     setFilled({ name: fillName ? profile.name : null, location: fillLocation ? profile.location : null })
     setGps(profile.gps)
     // Faqat yangi natija kelganda — maydonlarni xodim keyin o'zi o'zgartiradi.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookup])
 
   // Mijozlar sahifasidan "Buyurtma" — /yangi?tel=901234567
@@ -156,7 +154,18 @@ export default function NewOrderPage() {
 
   const isPickup = serviceType === 'pickup' || serviceType === 'walkin'
   const isWalkIn = serviceType === 'walkin'
-  const draftTotal = draftItems.reduce((s, d) => s + (d.price ?? 0), 0)
+  const itemsTotal = lines.reduce((s, l) => s + l.estimate, 0)
+  const unmeasured = lines.filter((l) => l.draft.calcType !== 'fixed' && l.draft.calcType !== 'size' && !l.measure).length
+  const estPrice = Number(estimatedPrice.replace(/\D/g, '')) || 0
+
+  const errors = {
+    phone: phoneDigits(phone).length !== 9 ? '9 xonali telefon raqam kiriting' : null,
+    name: !name.trim() ? 'Mijozning ismini kiriting' : null,
+    location: !location.trim() ? 'Manzilni kiriting' : null,
+    service: !serviceType ? 'Xizmat turini tanlang' : null,
+  }
+  const show = (k: keyof typeof errors) => (submitted ? errors[k] : null)
+  const customerDone = !errors.phone && !errors.name && !errors.location
 
   function resetForm() {
     setName('')
@@ -168,24 +177,47 @@ export default function NewOrderPage() {
     setServiceType(null)
     setSource(null)
     setOnsiteTariff('standart')
-    setDraftItems([])
+    setLines([])
+    setSubmitted(false)
     clearLookup()
   }
 
   function handleSubmit() {
     setError(null)
-    if (!name.trim()) return setError('Ism familiyani kiriting')
-    if (phoneDigits(phone).length !== 9) return setError('9 xonali telefon raqam kiriting')
-    if (!location.trim()) return setError('Manzilni kiriting')
-    if (!serviceType) return setError('Xizmat turini tanlang')
-    // Talab: mahsulot qo'shish endi ixtiyoriy — lekin unutmaslik uchun
-    // qattiq bloklash o'rniga eslatma bilan tasdiqlash so'raladi.
-    if (isPickup && draftItems.length === 0) {
+    setSubmitted(true)
+    const firstInvalid = errors.phone
+      ? phoneRef.current
+      : errors.name
+        ? nameRef.current
+        : errors.location
+          ? locationRef.current
+          : errors.service
+            ? serviceRef.current
+            : null
+    if (firstInvalid) {
+      firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      firstInvalid.focus({ preventScroll: true })
+      return
+    }
+    // Mahsulot qo'shish ixtiyoriy — lekin unutmaslik uchun tasdiqlash so'raladi.
+    if (isPickup && lines.length === 0) {
       setZeroItemsConfirmOpen(true)
       return
     }
     void doSubmit()
   }
+
+  // Ctrl/Cmd + Enter — buyurtmani qabul qilish.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !saving && !itemModalOpen) {
+        e.preventDefault()
+        handleSubmit()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   async function doSubmit() {
     setError(null)
@@ -195,7 +227,6 @@ export default function NewOrderPage() {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
-      const estPrice = parseFloat(estimatedPrice.replace(',', '.'))
       // Mijoz tekshirilgan bo'lsa GPS haqida forma o'zi qaror qiladi;
       // aks holda server eski GPS'ni o'zi topadi.
       const digits = phoneDigits(phone)
@@ -203,14 +234,14 @@ export default function NewOrderPage() {
 
       const result = await createOrder({
         customerName: name.trim(),
-        phone: `+998${phoneDigits(phone)}`,
+        phone: `+998${digits}`,
         location: location.trim(),
         serviceType: isPickup ? 'pickup' : 'onsite',
         tariff: isPickup ? undefined : onsiteTariff,
         gpsCoords: gpsChecked ? effectiveGps : undefined,
-        items: isPickup ? draftItems : undefined,
+        items: isPickup ? lines.map((l) => l.draft) : undefined,
         notedItems: isPickup ? undefined : notedList,
-        estimatedPrice: isPickup ? undefined : Number.isFinite(estPrice) ? estPrice : undefined,
+        estimatedPrice: isPickup ? undefined : estPrice || undefined,
         source: source ?? undefined,
         walkIn: isWalkIn,
         actorName: fullName ?? undefined,
@@ -230,56 +261,72 @@ export default function NewOrderPage() {
     }
   }
 
+  const serviceInfo = SERVICE_OPTIONS.find((o) => o.key === serviceType)
+  const checklist: { label: string; done: boolean }[] = [
+    { label: 'Telefon raqam', done: !errors.phone },
+    { label: 'Mijoz ismi', done: !errors.name },
+    { label: 'Manzil', done: !errors.location },
+    { label: 'Xizmat turi', done: !errors.service },
+  ]
+
   return (
     <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
       <div className="mb-5">
-        <h1 className="font-heading text-xl font-extrabold sm:text-2xl text-ink">Yangi buyurtma</h1>
-        <p className="mt-1.5 text-sm text-gray-dark">
-          Telefon raqamdan boshlang — avval kelgan mijozning ma'lumotlari avtomatik to'ldiriladi
-        </p>
+        <h1 className="font-heading text-xl font-extrabold text-ink sm:text-2xl">Yangi buyurtma</h1>
+        <p className="mt-1 text-sm text-gray-dark">Telefon raqamdan boshlang — avval kelgan mijozning ma'lumotlari o'zi to'ldiriladi</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-4 sm:space-y-6">
-          <Section icon={User} title="Mijoz ma'lumotlari">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="space-y-5">
+          {/* 1. Mijoz */}
+          <Section step={1} title="Mijoz" done={customerDone}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Telefon raqam">
-                <div className={fieldWrapClass}>
-                  <span className="shrink-0 text-sm font-bold text-gray-dark">+998</span>
-                  <input
-                    value={phone}
-                    onChange={(e) => handlePhoneChange(e.target.value)}
-                    inputMode="numeric"
-                    placeholder="90 123 45 67"
-                    autoFocus
-                    className="h-full w-full bg-transparent px-2.5 text-sm outline-none"
-                  />
-                  {lookup.status === 'loading' && <Loader2 size={16} className="mr-3 shrink-0 animate-spin text-gray-dark" />}
-                </div>
+              <Field label="Telefon raqam" htmlFor="no-phone" error={show('phone')}>
+                <AffixInput
+                  ref={phoneRef}
+                  id="no-phone"
+                  value={phone}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="90 123 45 67"
+                  autoFocus
+                  prefix="+998"
+                  suffix={lookup.status === 'loading' ? <Loader2 size={16} className="animate-spin" aria-label="Tekshirilmoqda" /> : undefined}
+                  invalid={!!show('phone')}
+                />
               </Field>
-              <Field label="Ism familiya">
-                <input
+              <Field label="Ism familiya" htmlFor="no-name" error={show('name')}>
+                <TextInput
+                  ref={nameRef}
+                  id="no-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Mijozning to'liq ismi"
-                  className={inputClass}
+                  autoComplete="off"
+                  invalid={!!show('name')}
                 />
               </Field>
             </div>
+
             <LookupResult lookup={lookup} onRetry={(digits) => void lookUpCustomer(digits)} />
-            <Field label="Manzil" icon={MapPin}>
-              <textarea
+
+            <Field label="Manzil" htmlFor="no-location" error={show('location')} className="mt-4">
+              <TextArea
+                ref={locationRef}
+                id="no-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 rows={2}
-                placeholder="Mijoz manzili yoki mo'ljal"
-                className={textareaClass}
+                className="min-h-[72px]"
+                placeholder="Ko'cha, uy, mo'ljal"
+                invalid={!!show('location')}
               />
             </Field>
             {effectiveGps && (
-              <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-info-bg py-1.5 pl-3.5 pr-1.5">
+              <div className="mt-2.5 flex items-center gap-2.5 rounded-xl bg-info-bg py-1.5 pl-3.5 pr-1.5">
                 <MapPin size={15} className="shrink-0 text-info" />
-                <p className="min-w-0 flex-1 truncate text-xs font-bold text-ink">GPS avvalgi buyurtmadan olindi</p>
+                <p className="min-w-0 flex-1 truncate text-xs font-bold text-ink">GPS joylashuv avvalgi buyurtmadan olindi</p>
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${effectiveGps}`}
                   target="_blank"
@@ -288,119 +335,78 @@ export default function NewOrderPage() {
                 >
                   Xaritada
                 </a>
-                <button
-                  onClick={() => setGps(null)}
-                  title="GPS ni olib tashlash"
-                  className="shrink-0 rounded-lg p-1.5 text-gray-dark hover:bg-surface"
-                >
+                <button onClick={() => setGps(null)} aria-label="GPS ni olib tashlash" className="shrink-0 rounded-lg p-1.5 text-gray-dark hover:bg-surface">
                   <X size={14} />
                 </button>
               </div>
             )}
           </Section>
 
-          {sources.length > 0 && (
-            <Section icon={Tag} title="Manba" subtitle="Ixtiyoriy — marketing statistikasi uchun">
-              <div className="flex flex-wrap gap-2">
-                {sources.map((s) => (
-                  <Chip
-                    key={s.id}
-                    label={s.name}
-                    color={s.color}
-                    active={source === s.id}
-                    onClick={() => setSource(source === s.id ? null : s.id)}
-                  />
-                ))}
-              </div>
-            </Section>
-          )}
-
-          <Section icon={Package} title="Xizmat turi">
-            <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
+          {/* 2. Xizmat turi */}
+          <Section step={2} title="Xizmat turi" done={!errors.service}>
+            <div ref={serviceRef} tabIndex={-1} role="radiogroup" aria-label="Xizmat turi" className="grid grid-cols-3 gap-2.5 outline-none sm:gap-3">
               {SERVICE_OPTIONS.map((opt) => {
                 const selected = serviceType === opt.key
                 return (
                   <button
                     key={opt.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
                     onClick={() => setServiceType(opt.key)}
-                    className={`group flex flex-col items-center gap-2.5 rounded-2xl border-[1.5px] px-1.5 py-4 text-center transition-all sm:py-6 ${
-                      selected ? 'border-brand-primary bg-brand-primary/[0.06] shadow-sm' : 'border-border bg-bg hover:border-brand-primary/30'
-                    }`}
+                    className={cn(
+                      'group flex flex-col items-center gap-2 rounded-2xl border-[1.5px] px-2 py-4 text-center transition-colors sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:text-left',
+                      selected ? 'border-brand-primary bg-brand-primary/[0.06]' : 'border-border bg-surface hover:border-brand-primary/35',
+                      show('service') && 'border-danger/60',
+                    )}
                   >
-                    <div
-                      className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
-                        selected ? 'bg-brand-primary text-white' : 'bg-surface text-gray-dark group-hover:text-brand-primary'
-                      }`}
+                    <span
+                      className={cn(
+                        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors',
+                        selected ? 'bg-brand-primary text-white' : 'bg-bg text-gray-dark group-hover:text-brand-primary',
+                      )}
                     >
-                      <opt.icon size={22} />
-                    </div>
-                    <div>
-                      <p className={`text-sm font-extrabold ${selected ? 'text-brand-primary' : 'text-ink'}`}>{opt.label}</p>
-                      <p className="mt-0.5 hidden text-[11.5px] text-gray-dark sm:block">{opt.hint}</p>
-                    </div>
+                      <opt.icon size={21} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className={cn('block text-sm font-extrabold', selected ? 'text-brand-primary' : 'text-ink')}>{opt.label}</span>
+                      <span className="hidden text-xs text-gray-dark sm:block">{opt.hint}</span>
+                    </span>
                   </button>
                 )
               })}
             </div>
+            {show('service') && <p className="mt-2 text-xs font-semibold text-danger">{errors.service}</p>}
             {isWalkIn && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-brand-accent/10 px-4 py-3">
-                <ShieldCheck size={16} className="mt-0.5 shrink-0 text-ink/70" />
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-brand-accent/15 px-4 py-3">
+                <Info size={16} className="mt-0.5 shrink-0 text-brand-primary-dark" />
                 <p className="text-xs font-semibold leading-relaxed text-ink">
-                  Mijoz do'konga o'zi keldi — buyurtma dastavchiklarga ko'rinmaydi, to'g'ridan-to'g'ri ishchilar navbatiga
-                  (Kutilmoqda) tushadi.
+                  Mijoz do'konga o'zi keldi — buyurtma dastavchiklarga ko'rinmaydi, to'g'ridan-to'g'ri ishchilar navbatiga (Kutilmoqda)
+                  tushadi.
                 </p>
               </div>
             )}
           </Section>
 
+          {/* 3. Tafsilotlar */}
           {serviceType === 'onsite' && (
-            <Section icon={ShieldCheck} title="Joyida yuvish tafsilotlari">
-              <p className="mb-2.5 text-xs font-bold text-ink">Tarif</p>
-              <div className="flex flex-wrap gap-2.5">
-                {Object.entries(TARIFF_CONFIG).map(([key, info]) => {
-                  const selected = onsiteTariff === key
-                  return (
-                    <button
-                      key={key}
-                      onClick={() => setOnsiteTariff(key)}
-                      className="w-[calc(50%-5px)] rounded-xl border-[1.5px] px-4 py-3 text-left transition-all sm:w-36"
-                      style={selected ? { background: info.color, borderColor: info.color } : { background: info.bg, borderColor: 'transparent' }}
-                    >
-                      <p className="text-sm font-extrabold" style={{ color: selected ? 'white' : info.color }}>
-                        {info.label}
-                      </p>
-                      <p className="text-xs" style={{ color: selected ? 'rgba(255,255,255,0.85)' : `${info.color}CC` }}>
-                        {info.days}
-                      </p>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="mt-5 grid grid-cols-1 gap-4">
-                <Field label="Mahsulot nomlari (ixtiyoriy)">
-                  <p className="mb-2 text-xs leading-relaxed text-gray-dark">
-                    Mijoz aytgan mahsulotlarni vergul bilan ajratib yozing — masalan: Gilam, Parda, Yakandoz. Jamoa mijoz
-                    uyida haqiqiy mahsulotlarni aniqlashtirib qo'shadi.
-                  </p>
-                  <input
-                    value={notedItems}
-                    onChange={(e) => setNotedItems(e.target.value)}
-                    placeholder="Gilam, Parda, Yakandoz"
-                    className={inputClass}
-                  />
+            <Section step={3} title="Joyida yuvish tafsilotlari" done>
+              <Field label="Tarif">
+                <TariffPicker value={onsiteTariff} onChange={setOnsiteTariff} />
+              </Field>
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="Mahsulotlar" optional htmlFor="no-noted" hint="Vergul bilan ajrating. Jamoa joyida aniqlashtiradi.">
+                  <TextInput id="no-noted" value={notedItems} onChange={(e) => setNotedItems(e.target.value)} placeholder="Gilam, Parda, Yakandoz" />
                 </Field>
-                <Field label="Taxminiy umumiy summa (ixtiyoriy)">
-                  <div className={`${fieldWrapClass} pr-4`}>
-                    <input
-                      value={estimatedPrice}
-                      onChange={(e) => setEstimatedPrice(e.target.value)}
-                      inputMode="decimal"
-                      placeholder="Masalan: 500000"
-                      className="h-full w-full bg-transparent px-4 text-sm outline-none"
-                    />
-                    <span className="shrink-0 text-xs font-bold text-gray-dark">so'm</span>
-                  </div>
+                <Field label="Taxminiy summa" optional htmlFor="no-est" hint="Mijozga aytilgan taxminiy narx">
+                  <AffixInput
+                    id="no-est"
+                    value={estPrice ? groupDigits(estPrice) : ''}
+                    onChange={(e) => setEstimatedPrice(e.target.value.replace(/\D/g, ''))}
+                    inputMode="numeric"
+                    placeholder="0"
+                    suffix="so'm"
+                  />
                 </Field>
               </div>
             </Section>
@@ -408,172 +414,257 @@ export default function NewOrderPage() {
 
           {isPickup && (
             <Section
-              icon={Package}
+              step={3}
               title="Mahsulotlar"
+              hint={lines.length ? `${lines.length} ta mahsulot` : "Ixtiyoriy — keyin ham qo'shish mumkin"}
+              done={lines.length > 0}
               action={
-                draftItems.length > 0 && (
+                lines.length > 0 && (
                   <button
                     onClick={() => setItemModalOpen(true)}
-                    className="ml-auto flex items-center gap-1.5 rounded-lg bg-brand-primary/10 px-3 py-1.5 text-xs font-extrabold text-brand-primary hover:bg-brand-primary/15"
+                    className="flex h-9 items-center gap-1.5 rounded-xl bg-brand-primary/10 px-3 text-xs font-extrabold text-brand-primary hover:bg-brand-primary/15"
                   >
                     <Plus size={14} />
-                    Yana qo'shish
+                    Mahsulot qo'shish
                   </button>
                 )
               }
             >
-              {draftItems.length === 0 ? (
+              {lines.length === 0 ? (
                 <button
                   onClick={() => setItemModalOpen(true)}
-                  className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border py-8 text-gray-dark transition-colors hover:border-brand-primary/40 hover:text-brand-primary"
+                  className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-border py-8 text-gray-dark transition-colors hover:border-brand-primary/40 hover:text-brand-primary"
                 >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary">
                     <Plus size={20} />
-                  </div>
+                  </span>
                   <span className="text-sm font-bold">Mahsulot qo'shish</span>
+                  <span className="text-xs">Gilam, parda, ko'rpa va boshqalar</span>
                 </button>
               ) : (
-                <div className="space-y-2">
-                  {draftItems.map((d, i) => {
-                    const tariffInfo = d.tariff ? TARIFF_CONFIG[d.tariff] : null
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                  {lines.map((l, i) => {
+                    const t = l.draft.tariff ? TARIFF_CONFIG[l.draft.tariff] : null
+                    const needsMeasure = l.draft.calcType !== 'fixed' && l.draft.calcType !== 'size' && !l.measure
                     return (
-                      <div
-                        key={i}
-                        className="flex items-center gap-3.5 rounded-xl border border-border bg-bg py-2.5 pl-1 pr-3.5"
-                        style={{ borderLeftWidth: 3, borderLeftColor: tariffInfo?.color ?? 'var(--color-border)' }}
-                      >
-                        <span className="ml-2.5 shrink-0 rounded-lg bg-brand-primary/10 px-2 py-0.5 text-xs font-extrabold text-brand-primary">
-                          {i + 1}
-                        </span>
+                      <li key={i} className="flex items-center gap-3 bg-surface px-3 py-2.5 sm:px-4">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-bg text-xs font-extrabold tabular-nums text-gray-dark">{i + 1}</span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-ink">{d.name}</p>
-                          {tariffInfo && <p className="text-[11px] font-bold" style={{ color: tariffInfo.color }}>{tariffInfo.label}</p>}
+                          <p className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
+                            <span className="truncate">{l.draft.name}</span>
+                            {t && (
+                              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-gray-dark">
+                                <span className="h-2 w-2 rounded-full" style={{ background: t.color }} aria-hidden />
+                                {t.label}
+                              </span>
+                            )}
+                          </p>
+                          <p className={cn('truncate text-xs', needsMeasure ? 'flex items-center gap-1 font-semibold text-[#B45309]' : 'text-gray-dark')}>
+                            {needsMeasure ? (
+                              <>
+                                <Ruler size={12} /> O'lchov sexda kiritiladi
+                              </>
+                            ) : (
+                              (l.measure ?? "Qo'lda kiritilgan narx")
+                            )}
+                          </p>
                         </div>
-                        <span className="shrink-0 text-sm font-extrabold text-ink">{formatMoney(d.price ?? 0)}</span>
+                        <span className="shrink-0 text-sm font-extrabold tabular-nums text-ink">{needsMeasure ? '—' : money(l.estimate)}</span>
                         <button
-                          onClick={() => setDraftItems((prev) => prev.filter((_, idx) => idx !== i))}
+                          onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}
                           className="shrink-0 rounded-lg p-1.5 text-gray-dark transition-colors hover:bg-danger-bg hover:text-danger"
+                          aria-label={`${l.draft.name} — olib tashlash`}
                         >
-                          <X size={15} />
+                          <X size={16} />
                         </button>
-                      </div>
+                      </li>
                     )
                   })}
-                </div>
+                </ul>
               )}
             </Section>
           )}
 
-          <Section icon={MessageSquare} title="Izoh" subtitle="Ixtiyoriy">
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              rows={2}
-              placeholder="Qo'shimcha izoh..."
-              className={textareaClass}
-            />
+          {/* 4. Qo'shimcha */}
+          <Section step={serviceType ? 4 : 3} title="Qo'shimcha" hint="Ixtiyoriy" done={!!source || !!comment.trim()}>
+            {sources.length > 0 && (
+              <Field label="Manba" hint="Mijoz biz haqimizda qayerdan bildi — marketing statistikasi uchun" className="mb-5">
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Manba">
+                  {sources.map((s) => {
+                    const active = source === s.id
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setSource(active ? null : s.id)}
+                        className={cn(
+                          'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition-colors',
+                          active ? 'border-transparent text-white shadow-sm' : 'border-border bg-surface text-ink hover:border-brand-primary/40',
+                        )}
+                        style={active ? { background: s.color } : undefined}
+                      >
+                        {!active && <span className="h-2 w-2 rounded-full" style={{ background: s.color }} aria-hidden />}
+                        {s.name}
+                      </button>
+                    )
+                  })}
+                </div>
+              </Field>
+            )}
+            <Field label="Izoh" htmlFor="no-comment" hint="Jamoa uchun eslatma: qachon uyda, domofon, maxsus talablar">
+              <TextArea id="no-comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={2} className="min-h-[72px]" placeholder="Masalan: kechki 18:00 dan keyin uyda" />
+            </Field>
           </Section>
         </div>
 
-        <div className="lg:sticky lg:top-10 lg:self-start">
+        {/* Xulosa */}
+        <aside className="lg:sticky lg:top-6">
           <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-md">
-            <div className="bg-gradient-to-br from-brand-primary to-brand-primary-dark px-6 py-5">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/60">Buyurtma xulosasi</p>
-              <p className="mt-1 truncate font-heading text-lg font-extrabold text-white">{name || 'Yangi mijoz'}</p>
+            <div className="bg-brand-primary px-5 py-4 text-white">
+              <p className="text-xs font-semibold text-white/70">Buyurtma xulosasi</p>
+              <p className="mt-0.5 truncate font-heading text-lg font-extrabold">{name.trim() || 'Yangi mijoz'}</p>
+              <p className="text-sm text-white/80">{phone ? `+998 ${phone}` : 'Telefon kiritilmagan'}</p>
             </div>
 
-            <div className="p-6">
-              <SummaryRow icon={Phone} label="Telefon" value={phone ? `+998 ${phone}` : '—'} />
-              <SummaryRow
-                icon={Package}
-                label="Xizmat turi"
-                value={serviceType ? SERVICE_OPTIONS.find((o) => o.key === serviceType)?.label ?? '—' : '—'}
-              />
-              {source && <SummaryRow icon={Tag} label="Manba" value={sources.find((s) => s.id === source)?.name ?? '—'} />}
+            <div className="p-5">
+              <ul className="space-y-2">
+                {checklist.map((c) => (
+                  <li key={c.label} className="flex items-center gap-2.5 text-sm">
+                    {c.done ? <Check size={16} className="shrink-0 text-success" /> : <Circle size={16} className="shrink-0 text-gray" />}
+                    <span className={c.done ? 'text-ink' : 'text-gray-dark'}>{c.label}</span>
+                    {c.label === 'Xizmat turi' && serviceInfo && <span className="ml-auto text-xs font-bold text-ink">{serviceInfo.label}</span>}
+                  </li>
+                ))}
+              </ul>
 
               {isPickup && (
-                <>
-                  <div className="my-4 border-t border-dashed border-border" />
-                  <SummaryRow icon={Package} label="Mahsulotlar" value={`${draftItems.length} ta`} />
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-sm font-bold text-ink">Jami summa</span>
-                    <span className="font-heading text-xl font-extrabold text-brand-primary">{formatMoney(draftTotal)}</span>
+                <div className="mt-4 space-y-1.5 border-t border-dashed border-border pt-4 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-dark">Mahsulotlar</span>
+                    <span className="font-bold text-ink">{lines.length} ta</span>
                   </div>
-                </>
+                  {unmeasured > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-[#B45309]">O'lchanmagan</span>
+                      <span className="font-bold text-[#B45309]">{unmeasured} ta</span>
+                    </div>
+                  )}
+                  <div className="flex items-baseline justify-between pt-1">
+                    <span className="font-bold text-ink">Taxminiy summa</span>
+                    <span className="font-heading text-xl font-extrabold text-brand-primary">{money(itemsTotal)}</span>
+                  </div>
+                </div>
               )}
-              {serviceType === 'onsite' && estimatedPrice && (
-                <>
-                  <div className="my-4 border-t border-dashed border-border" />
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-ink">Taxminiy summa</span>
-                    <span className="font-heading text-xl font-extrabold text-brand-primary">
-                      {formatMoney(parseFloat(estimatedPrice.replace(',', '.')) || 0)}
-                    </span>
+              {serviceType === 'onsite' && (
+                <div className="mt-4 space-y-1.5 border-t border-dashed border-border pt-4 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-dark">Tarif</span>
+                    <span className="font-bold text-ink">{TARIFF_CONFIG[onsiteTariff]?.label}</span>
                   </div>
-                </>
+                  {estPrice > 0 && (
+                    <div className="flex items-baseline justify-between pt-1">
+                      <span className="font-bold text-ink">Taxminiy summa</span>
+                      <span className="font-heading text-xl font-extrabold text-brand-primary">{money(estPrice)}</span>
+                    </div>
+                  )}
+                </div>
               )}
 
-              {error && (
-                <p className="mt-4 rounded-lg bg-danger-bg px-3 py-2 text-xs font-bold text-danger">{error}</p>
-              )}
+              {error && <p className="mt-4 rounded-xl bg-danger-bg px-3 py-2 text-xs font-bold text-danger" role="alert">{error}</p>}
 
               <button
                 onClick={handleSubmit}
                 disabled={saving}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-primary py-3.5 text-sm font-extrabold tracking-wide text-white shadow-sm transition-transform active:scale-[0.98] disabled:opacity-60"
+                className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-primary text-sm font-extrabold text-white shadow-sm transition hover:bg-brand-primary-dark active:scale-[0.99] disabled:opacity-60"
               >
                 {saving ? (
-                  'SAQLANMOQDA...'
-                ) : (
                   <>
-                    TASDIQLASH
-                    <ArrowRight size={16} />
+                    <Loader2 size={16} className="animate-spin" />
+                    Saqlanmoqda
                   </>
+                ) : (
+                  'Buyurtmani qabul qilish'
                 )}
               </button>
+              <p className="mt-2 hidden text-center text-[11px] text-gray-dark lg:block">
+                Tezkor: <kbd className="rounded border border-border bg-bg px-1 font-sans">Ctrl</kbd> + <kbd className="rounded border border-border bg-bg px-1 font-sans">Enter</kbd>
+              </p>
+              {isPickup && lines.length > 0 && (
+                <p className="mt-3 text-[11px] leading-relaxed text-gray-dark">Narx taxminiy — aniq narx o'lchovdan keyin katalog bo'yicha hisoblanadi.</p>
+              )}
             </div>
           </div>
-        </div>
+        </aside>
       </div>
 
-      {itemModalOpen && (
-        <CatalogItemModal
-          serviceType="pickup"
-          onClose={() => setItemModalOpen(false)}
-          onLocalAdd={(draft) => setDraftItems((prev) => [...prev, draft])}
-        />
-      )}
+      {itemModalOpen && <CatalogItemModal onClose={() => setItemModalOpen(false)} onAdd={(line) => setLines((prev) => [...prev, line])} />}
 
       {zeroItemsConfirmOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setZeroItemsConfirmOpen(false)}
-        >
-          <div className="w-full max-w-sm rounded-3xl bg-surface p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-lg font-extrabold text-ink">Mahsulot qo'shilmagan</h2>
-            <p className="mt-2 text-sm text-gray-dark">
-              Siz hali biror mahsulot qo'shmadingiz. Mahsulotsiz davom etasizmi — ular keyinroq qo'shilishi mumkin?
-            </p>
-            <div className="mt-5 flex gap-3">
+        <Sheet
+          onClose={() => setZeroItemsConfirmOpen(false)}
+          title="Mahsulot qo'shilmagan"
+          width="max-w-sm"
+          footer={
+            <div className="flex flex-col-reverse gap-2 min-[400px]:flex-row">
               <button
-                onClick={() => setZeroItemsConfirmOpen(false)}
-                className="flex-1 rounded-xl border border-border py-2.5 text-sm font-bold text-ink"
+                onClick={() => {
+                  setZeroItemsConfirmOpen(false)
+                  setItemModalOpen(true)
+                }}
+                className="h-11 shrink-0 rounded-xl border border-border px-4 text-sm font-bold text-ink hover:bg-bg min-[400px]:flex-1"
               >
-                Orqaga
+                Mahsulot qo'shish
               </button>
               <button
                 onClick={() => {
                   setZeroItemsConfirmOpen(false)
                   void doSubmit()
                 }}
-                className="flex-1 rounded-xl bg-brand-primary py-2.5 text-sm font-bold text-white"
+                className="h-11 shrink-0 rounded-xl bg-brand-primary px-4 text-sm font-extrabold text-white hover:bg-brand-primary-dark min-[400px]:flex-1"
               >
-                Davom etish
+                Mahsulotsiz qabul qilish
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <p className="px-5 py-4 text-sm text-gray-dark">
+            Buyurtmaga hali mahsulot qo'shilmagan. Mahsulotlarni keyin dastavchik yoki sex ham qo'shishi mumkin.
+          </p>
+        </Sheet>
       )}
+    </div>
+  )
+}
+
+function TariffPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Tarif">
+      {TARIFF_ORDER.map((key) => {
+        const info = TARIFF_CONFIG[key]
+        const selected = value === key
+        return (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(key)}
+            className={cn(
+              'flex h-14 flex-col justify-center rounded-xl border-[1.5px] px-3.5 text-left transition-colors',
+              selected ? 'border-transparent text-white shadow-sm' : 'border-border bg-surface hover:border-brand-primary/30',
+            )}
+            style={selected ? { background: info.color } : undefined}
+          >
+            <span className="flex items-center gap-1.5 text-sm font-extrabold">
+              {!selected && <span className="h-2.5 w-2.5 rounded-full" style={{ background: info.color }} aria-hidden />}
+              <span className={selected ? 'text-white' : 'text-ink'}>{info.label}</span>
+            </span>
+            <span className={cn('text-xs', selected ? 'text-white/85' : 'text-gray-dark')}>{info.days}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -585,9 +676,9 @@ function LookupResult({ lookup, onRetry }: { lookup: Lookup; onRetry: (digits: s
     const last = orders[0].createdAt
     const lastLabel = last.getFullYear() === new Date().getFullYear() ? formatDateUz(last) : `${formatDateUz(last)} ${last.getFullYear()}`
     const active = orders.filter((o) => o.status !== 'done').length
-    const details = [`${orders.length} ta buyurtma`, `oxirgisi ${lastLabel}`, ...(active > 0 ? [`${active} tasi faol`] : [])].join(' · ')
+    const details = [`${orders.length} ta buyurtma`, `oxirgisi ${lastLabel}`, ...(active > 0 ? [`${active} tasi faol`] : [])].join(', ')
     return (
-      <div className="mt-3 flex items-center gap-3 rounded-xl border border-success/35 bg-success-bg px-4 py-3">
+      <div className="mt-4 flex items-center gap-3 rounded-xl border border-success/35 bg-success-bg px-4 py-3">
         <UserCheck size={18} className="shrink-0 text-success" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-extrabold text-ink">Bu mijozga oldin ham xizmat ko'rsatilgan</p>
@@ -606,7 +697,7 @@ function LookupResult({ lookup, onRetry }: { lookup: Lookup; onRetry: (digits: s
   }
   if (lookup.status === 'new') {
     return (
-      <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-gray-dark">
+      <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-gray-dark">
         <UserPlus size={14} className="shrink-0" />
         Yangi mijoz — avval buyurtma bermagan
       </p>
@@ -614,12 +705,9 @@ function LookupResult({ lookup, onRetry }: { lookup: Lookup; onRetry: (digits: s
   }
   if (lookup.status === 'failed') {
     return (
-      <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-gray-dark">
+      <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-gray-dark">
         Mijozni tekshirib bo'lmadi
-        <button
-          onClick={() => onRetry(lookup.digits)}
-          className="inline-flex items-center gap-1 font-extrabold text-brand-primary hover:underline"
-        >
+        <button onClick={() => onRetry(lookup.digits)} className="inline-flex items-center gap-1 font-extrabold text-brand-primary hover:underline">
           <RotateCw size={12} />
           Qayta tekshirish
         </button>
@@ -629,69 +717,41 @@ function LookupResult({ lookup, onRetry }: { lookup: Lookup; onRetry: (digits: s
   return null
 }
 
+/** Formaning bir qadami: raqam (bajarilganda — belgi), sarlavha, izoh. */
 function Section({
-  icon: Icon,
+  step,
   title,
-  subtitle,
+  hint,
   action,
+  done,
   children,
 }: {
-  icon: typeof User
+  step: number
   title: string
-  subtitle?: string
+  hint?: string
   action?: ReactNode
+  done?: boolean
   children: ReactNode
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
-      <div className="mb-5 flex items-center gap-2.5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary">
-          <Icon size={16} />
-        </div>
-        <div className="min-w-0">
+    <section className="rounded-2xl border border-border bg-surface shadow-sm">
+      <header className="flex items-center gap-3 border-b border-border px-4 py-3.5 sm:px-6">
+        <span
+          className={cn(
+            'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold',
+            done ? 'bg-success text-white' : 'bg-brand-primary/10 text-brand-primary',
+          )}
+          aria-hidden
+        >
+          {done ? <Check size={14} strokeWidth={3} /> : step}
+        </span>
+        <div className="min-w-0 flex-1">
           <h2 className="font-heading text-[15px] font-extrabold text-ink">{title}</h2>
-          {subtitle && <p className="text-[11px] font-semibold text-gray-dark">{subtitle}</p>}
+          {hint && <p className="text-xs text-gray-dark">{hint}</p>}
         </div>
         {action}
-      </div>
-      {children}
+      </header>
+      <div className="px-4 py-5 sm:px-6">{children}</div>
     </section>
-  )
-}
-
-function Field({ label, className, children }: { label: string; icon?: typeof User; className?: string; children: ReactNode }) {
-  return (
-    <div className={`mt-4 first:mt-0 ${className ?? ''}`}>
-      <label className="mb-1.5 block text-xs font-bold text-ink">{label}</label>
-      {children}
-    </div>
-  )
-}
-
-function SummaryRow({ icon: Icon, label, value }: { icon: typeof User; label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between py-1.5">
-      <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-dark">
-        <Icon size={13} />
-        {label}
-      </span>
-      <span className="max-w-[60%] truncate text-right text-sm font-bold text-ink">{value}</span>
-    </div>
-  )
-}
-
-function Chip({ label, color, active, onClick }: { label: string; color: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors"
-      style={
-        active
-          ? { background: color, color: 'white' }
-          : { background: 'var(--color-bg)', color: 'var(--color-ink)', border: '1px solid var(--color-border)' }
-      }
-    >
-      {label}
-    </button>
   )
 }

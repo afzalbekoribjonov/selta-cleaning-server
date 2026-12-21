@@ -74,3 +74,17 @@ export function useMediaQuery(query: string): boolean {
   }, [query])
   return match
 }
+
+/** Element kengligi (px) — o'lchami o'zgarganda yangilanadi (grafiklar uchun). */
+export function useElementWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
+  const [el, setEl] = useState<T | null>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    if (!el) return
+    setWidth(el.clientWidth)
+    const ro = new ResizeObserver((entries) => setWidth(Math.round(entries[0].contentRect.width)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el])
+  return [setEl, width]
+}

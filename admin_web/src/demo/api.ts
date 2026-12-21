@@ -386,6 +386,12 @@ function intakeItems(body: Data) {
   return { date, count: out.length, totals: toUnitTotals(units), rows: out }
 }
 
+/** Sotuv saytidagi "Profil" sahifasida to'ldiriladigan ma'lumotlar (demo). */
+const DEMO_PROFILES: Record<string, unknown> = {
+  disp1: { firstName: 'Dilnoza', lastName: 'Karimova', birthDate: '1997-04-12', gender: 'female', photoUrl: null, complete: false },
+  disp2: { firstName: null, lastName: null, birthDate: null, gender: null, photoUrl: null, complete: false },
+}
+
 const HANDLERS: Record<string, Handler> = {
   '/adminListEmployees': () => ({
     employees: DEMO_EMPLOYEES.map((e) => ({
@@ -414,6 +420,7 @@ const HANDLERS: Record<string, Handler> = {
       attendanceEnabledAt: e.attendanceEnabled ? new Date(Date.now() - 60 * 86_400_000).toISOString() : null,
       createdAt: e.createdAt.toISOString(),
       terminatedAt: e.status === 'terminated' ? new Date(Date.now() - 20 * 86_400_000).toISOString() : null,
+      profile: DEMO_PROFILES[e.id],
     })),
   }),
   '/adminDailyReport': dailyReport,
@@ -443,6 +450,10 @@ const HANDLERS: Record<string, Handler> = {
     const key = `${body.date}:${body.employeeId}`
     if (body.handedOver) handedOver.set(key, Number(body.amount) || 0)
     else handedOver.delete(key)
+    return { ok: true }
+  },
+  '/adminUpdateSalesSettings': (body) => {
+    demoStore.set('settings/sales', { dailyOrderLimit: Number(body.dailyOrderLimit) })
     return { ok: true }
   },
   '/adminDeleteOrder': (body) => {

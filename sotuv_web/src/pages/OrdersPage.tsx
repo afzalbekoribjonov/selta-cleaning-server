@@ -21,6 +21,7 @@ import { useOrdersData } from '@/lib/data-context'
 import { useAuth } from '@/lib/auth-context'
 import { useOrderDrawer } from '@/lib/drawer-context'
 import { useOrdersInRange } from '@/hooks/useOrdersInRange'
+import { useOrderSources } from '@/hooks/useOrderSources'
 import { useLocalState, useMediaQuery, useSessionState } from '@/hooks/useUi'
 import type { Order } from '@/lib/orders'
 import { TARIFF_CONFIG, TARIFF_ORDER } from '@/lib/status-config'
@@ -94,6 +95,7 @@ export default function OrdersPage() {
   const drawer = useOrderDrawer()
   const [params, setParams] = useSearchParams()
   const desktop = useMediaQuery('(min-width: 1024px)')
+  const { nameOf: sourceName } = useOrderSources()
 
   const [scope, setScope] = useSessionState<Scope>('orders.scope', 'active')
   const [range, setRange] = useSessionState<DateRange>('orders.range', { from: todayKey(), to: todayKey() })
@@ -136,7 +138,13 @@ export default function OrdersPage() {
 
   const searched = useMemo(() => (q.trim() ? base.filter((o) => matchesQuery(o, q)) : base), [base, q])
 
-  const sources = useMemo(() => [...new Set(base.map((o) => o.source).filter(Boolean) as string[])].sort(), [base])
+  const sources = useMemo(
+    () =>
+      [...new Set(base.map((o) => o.source).filter(Boolean) as string[])]
+        .map((id) => ({ id, name: sourceName(id) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [base, sourceName],
+  )
 
   /** Har bir filtr guruhi uchun: boshqa guruhlar qo'llangandagi natija (sonlar to'g'ri chiqishi uchun). */
   const passes = useMemo(() => {
@@ -226,7 +234,7 @@ export default function OrdersPage() {
         itemTotal(o),
         due ? dateKey(due) : '',
         formatDateTime(o.createdAt),
-        o.source ?? '',
+        sourceName(o.source),
         Math.round(orderAmount(o)),
       ]
     })
@@ -473,7 +481,7 @@ function FilterGroups({
   filters: Filters
   setFilters: (f: Filters) => void
   counts: { phase: Record<string, number>; kind: Record<string, number>; flag: Record<string, number>; tariff: Record<string, number> }
-  sources: string[]
+  sources: { id: string; name: string }[]
   scope: Scope
 }) {
   return (
@@ -554,8 +562,8 @@ function FilterGroups({
           >
             <option value="">Barcha manbalar</option>
             {sources.map((s) => (
-              <option key={s} value={s}>
-                {s}
+              <option key={s.id} value={s.id}>
+                {s.name}
               </option>
             ))}
           </select>

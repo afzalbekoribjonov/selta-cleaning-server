@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { X, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useEscapeClose } from '@/hooks/useUi'
@@ -181,7 +181,33 @@ export function EmptyState({ icon: Icon, title, hint, action }: { icon: LucideIc
 
 const AVATAR_COLORS = ['#5A148C', '#2F80D6', '#0E9488', '#B07400', '#DC2626', '#8C5AC3', '#1E9E5A', '#E8590C']
 
-export function Avatar({ name, size = 36, className }: { name: string; size?: number; className?: string }) {
+export function Avatar({
+  name,
+  size = 36,
+  className,
+  src,
+}: {
+  name: string
+  size?: number
+  className?: string
+  /** Profil rasmi; yuklanmasa bosh harflar ko'rsatiladi. */
+  src?: string | null
+}) {
+  const [failed, setFailed] = useState<string | null>(null)
+  if (src && failed !== src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        onError={() => setFailed(src)}
+        className={cn('shrink-0 rounded-full bg-bg object-cover', className)}
+        style={{ width: size, height: size }}
+      />
+    )
+  }
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -249,7 +275,7 @@ export function CardHeader({
       )}
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-sm font-extrabold text-ink">{title}</h3>
-        {subtitle && <p className="truncate text-xs text-gray-dark">{subtitle}</p>}
+        {subtitle && <p className="line-clamp-2 text-xs text-gray-dark">{subtitle}</p>}
       </div>
       {action}
     </div>

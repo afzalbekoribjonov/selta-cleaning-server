@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "../lib/admin";
 import { sendError, withAuth, type AuthedRequest } from "../lib/authz";
 import { BUILTIN_DEPARTMENT_LABELS } from "../lib/roles";
+import { displayNameOf, profileOf } from "../lib/employeeProfile";
 
 /**
  * Xodimlar ma'lumotnomasi ILOVA uchun — faqat ism va kasb (telefon, PIN,
@@ -47,6 +48,10 @@ staffRouter.post("/staffDirectory", withAuth, async (_req: AuthedRequest, res) =
       return {
         id: d.id,
         fullName: (e.fullName as string) ?? "Xodim",
+        // Xodim o'zi to'ldirgan profildagi "Ism Familiya" va rasm (bo'lmasa —
+        // kirish nomi va `null`): sotuv saytidagi taqqoslash va ro'yxatlar uchun.
+        displayName: displayNameOf(e),
+        photoUrl: profileOf(e).photo?.url ?? null,
         department,
         departmentLabel: BUILTIN[department] ?? custom.get(department) ?? department,
         specializations: Array.isArray(e.specializations) ? e.specializations : [],

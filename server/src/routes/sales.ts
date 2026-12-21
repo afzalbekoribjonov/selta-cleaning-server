@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "../lib/admin";
-import { ApiError, sendError, withAuth, type AuthedRequest } from "../lib/authz";
+import { ApiError, requireAdmin, sendError, withAuth, type AuthedRequest } from "../lib/authz";
+import { MAX_DAILY_ORDER_LIMIT, validateDailyOrderLimit } from "../lib/salesSettings";
 import { businessDateString, businessDayRangeUtc } from "../lib/businessTime";
 import { dailyActivityEvents } from "../lib/dailyActivity";
 import { loadEmployeeDirectory } from "../lib/employeeNames";
@@ -300,6 +301,27 @@ salesRouter.post("/salesTeamActivity", withAuth, async (req: AuthedRequest, res)
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
     cache.set(cacheKey, { at: Date.now(), ttl: to >= today ? CACHE_TODAY_MS : CACHE_PAST_MS, body });
     res.json(body);
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+/**
+ * Sotuv menejerining kunlik buyurtma rejasi (`settings/sales.dailyOrderLimit`)
+ * — admin panel → Sozlamalar. Sotuv sayti qiymatni jonli o'qiydi, shuning
+ * uchun o'zgarish hamma menejerda darhol ko'rinadi.
+ */
+salesRouter.post("/adminUpdateSalesSettings", withAuth, requireAdmin, async (req: AuthedRequest, res) => {
+  try {
+    const dailyOrderLimit = validateDailyOrderLimit(req.body?.dailyOrderLimit);
+    if (dailyOrderLimit === null) {
+      throw new ApiError(400, "invalid-argument", `Kunlik reja 1 dan ${MAX_DAILY_ORDER_LIMIT} gacha butun son bo'lishi kerak`);
+    }
+    await db.collection("settings").doc("sales").set(
+      { dailyOrderLimit, updatedBy: req.auth!.employeeId ?? req.auth!.uid, updatedAt: new Date() },
+      { merge: true },
+    );
+    res.json({ ok: true, dailyOrderLimit });
   } catch (err) {
     sendError(res, err);
   }

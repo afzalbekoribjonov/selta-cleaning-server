@@ -15,8 +15,10 @@ import {
   BellRing,
   Wifi,
   WifiOff,
+  UserRound,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
+import { useProfile } from '@/lib/profile-context'
 import { useOrdersData } from '@/lib/data-context'
 import { useOrderDrawer } from '@/lib/drawer-context'
 import { formatTime, todayKey, longDayLabel } from '@/lib/uz-dates'
@@ -37,7 +39,8 @@ const NAV = [
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { fullName, logout } = useAuth()
+  const { logout } = useAuth()
+  const me = useProfile()
   const { active } = useOrdersData()
   const drawer = useOrderDrawer()
   const navigate = useNavigate()
@@ -121,12 +124,27 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-border p-3">
-          <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
-            <Avatar name={fullName ?? '?'} size={34} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-ink">{fullName ?? '...'}</p>
-              <p className="text-[11px] font-semibold text-gray-dark">Sotuv menejeri</p>
-            </div>
+          <div className="flex items-center gap-1">
+            <NavLink
+              to="/profil"
+              className={({ isActive }) =>
+                cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-2 transition-colors hover:bg-bg', isActive && 'bg-brand-primary/10')
+              }
+              title="Profil"
+            >
+              <span className="relative shrink-0">
+                <Avatar name={me.name || '?'} src={me.photoUrl} size={36} />
+                {!me.loading && !me.complete && (
+                  <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-warning ring-2 ring-surface" aria-hidden />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-ink">{me.name || '...'}</span>
+                <span className={cn('block text-[11px] font-semibold', !me.loading && !me.complete ? 'text-[#B45309]' : 'text-gray-dark')}>
+                  {!me.loading && !me.complete ? "Profilni to'ldiring" : 'Sotuv menejeri'}
+                </span>
+              </span>
+            </NavLink>
             <button
               onClick={() => logout()}
               className="rounded-lg p-2 text-gray-dark hover:bg-danger-bg hover:text-danger"
@@ -157,6 +175,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <kbd className="ml-auto hidden rounded-md border border-border bg-surface px-1.5 py-0.5 text-[10px] font-bold lg:block">Ctrl K</kbd>
           </button>
           <Clock />
+          <NavLink to="/profil" className="relative shrink-0 rounded-full lg:hidden" aria-label="Profil">
+            <Avatar name={me.name || '?'} src={me.photoUrl} size={32} />
+            {!me.loading && !me.complete && (
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-surface" aria-hidden />
+            )}
+          </NavLink>
         </header>
 
         <main className="min-w-0 flex-1 pb-24 lg:overflow-y-auto lg:pb-0">{children}</main>
@@ -181,7 +205,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMoreOpen(true)}
             className={cn(
               'flex flex-col items-center gap-0.5 py-2 text-[10px] font-bold',
-              ['/kalendar', '/mijozlar'].some((p) => location.pathname.startsWith(p)) ? 'text-brand-primary' : 'text-gray-dark',
+              ['/kalendar', '/mijozlar', '/profil'].some((p) => location.pathname.startsWith(p)) ? 'text-brand-primary' : 'text-gray-dark',
             )}
           >
             <Menu size={21} />
@@ -194,9 +218,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="fixed inset-0 z-40 flex items-end bg-ink/40 lg:hidden" onClick={() => setMoreOpen(false)}>
           <div className="w-full rounded-t-3xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center gap-3">
-              <Avatar name={fullName ?? '?'} size={40} />
+              <Avatar name={me.name || '?'} src={me.photoUrl} size={40} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-extrabold text-ink">{fullName}</p>
+                <p className="truncate text-sm font-extrabold text-ink">{me.name}</p>
                 <p className="text-xs text-gray-dark">Sotuv menejeri</p>
               </div>
               <button onClick={() => setMoreOpen(false)} className="rounded-xl p-2 text-gray-dark" aria-label="Yopish">
@@ -210,6 +234,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {n.label}
                 </NavLink>
               ))}
+              <NavLink to="/profil" className="col-span-2 flex items-center gap-2.5 rounded-2xl bg-bg px-4 py-3.5 text-sm font-bold text-ink">
+                <UserRound size={18} className="text-brand-primary" />
+                Profil
+                {!me.loading && !me.complete && <span className="ml-auto text-xs font-bold text-[#B45309]">to'ldirilmagan</span>}
+              </NavLink>
             </div>
             <button
               onClick={() => logout()}

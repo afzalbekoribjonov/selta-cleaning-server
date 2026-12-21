@@ -20,6 +20,7 @@ const between = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1))
 export const EMPLOYEES: { id: string; fullName: string; department: string; canPack?: boolean }[] = [
   { id: 'disp1', fullName: 'Karimova Dilnoza', department: 'dispatcher' },
   { id: 'disp2', fullName: 'Rahimov Sardor', department: 'dispatcher' },
+  { id: 'disp3', fullName: 'Yusupova Madina', department: 'dispatcher' },
   { id: 'w1', fullName: 'Aliyev Vali', department: 'worker' },
   { id: 'w2', fullName: 'Tursunov Bekzod', department: 'worker' },
   { id: 'w3', fullName: 'Nazarova Malika', department: 'worker', canPack: true },
@@ -82,6 +83,12 @@ const TARIFF_DAYS: Record<string, number> = { express: 4, premium: 4, comfort: 7
 const TARIFFS = ['standart', 'standart', 'comfort', 'comfort', 'express', 'premium']
 
 const ts = (ms: number) => Timestamp.fromMillis(ms)
+
+/** Demo profil rasmi — tashqi manzilsiz, oddiy SVG portret. */
+function demoPortrait(fg: string, bg: string): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='${bg}'/><circle cx='32' cy='25' r='12' fill='${fg}'/><path d='M10 62c2-14 11-21 22-21s20 7 22 21z' fill='${fg}'/></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
 /** Toshkent bo'yicha bugun yarim tun (UTC ms). */
 function todayStartMs() {
   const now = Date.now()
@@ -104,6 +111,13 @@ export function seedDemoStore(store: Map<string, Data>) {
       canTakePrepayment: e.id === 'disp1',
     })
   }
+  // Profil: disp1 (demo foydalanuvchi) — chala, disp2 — to'liq (rasm bilan), disp3 — bo'sh.
+  store.set('employees/disp1', { ...store.get('employees/disp1'), profile: { firstName: 'Dilnoza', lastName: 'Karimova', birthDate: null, gender: null, photo: null } })
+  store.set('employees/disp2', {
+    ...store.get('employees/disp2'),
+    profile: { firstName: 'Sardor', lastName: 'Rahimov', birthDate: '1996-03-14', gender: 'male', photo: { fileId: 'demo_p2', url: demoPortrait('#2F80D6', '#C9E0F7') } },
+  })
+  store.set('settings/sales', { dailyOrderLimit: 6 })
   store.set('settings/attendance', { enabled: false })
   store.set('settings/conditionSurcharges', { average: 10, bad: 20, veryBad: 30 })
   for (const [i, name] of SOURCES.entries()) store.set(`orderSources/s${i}`, { name, color: '#8C5AC3' })
@@ -120,16 +134,18 @@ export function seedDemoStore(store: Map<string, Data>) {
   // Har kuni 1–5 ta buyurtma, bugun 7 ta (yangi soatlarda).
   for (let d = 44; d >= 1; d--) {
     const n = between(1, 4)
-    for (let k = 0; k < n; k++) plan.push(today0 - d * DAY + between(9, 20) * 3_600_000 + between(0, 59) * 60_000)
+    const n2 = n + between(2, 8)
+    for (let k = 0; k < n2; k++) plan.push(today0 - d * DAY + between(9, 20) * 3_600_000 + between(0, 59) * 60_000)
   }
   const hoursNow = Math.max(1, Math.floor((now - today0) / 3_600_000))
-  for (let k = 0; k < 7; k++) plan.push(today0 + Math.min(hoursNow - 0.2, 8 + k * 1.3) * 3_600_000)
+  for (let k = 0; k < 11; k++) plan.push(today0 + Math.min(hoursNow - 0.2, 8 + k * 0.9) * 3_600_000)
 
   for (const createdMs of plan.sort((a, b) => a - b)) {
     const id = `o${orderNumber}`
     const ci = between(0, CUSTOMERS.length - 1)
     const [customerName, location] = CUSTOMERS[ci]
-    const createdBy = rnd() < 0.62 ? 'disp1' : 'disp2'
+    const who = rnd()
+    const createdBy = who < 0.45 ? 'disp1' : who < 0.78 ? 'disp2' : 'disp3'
     const ageDays = (now - createdMs) / DAY
     const r = rnd()
     const kind = r < 0.68 ? 'pickup' : r < 0.8 ? 'walkin' : 'onsite'

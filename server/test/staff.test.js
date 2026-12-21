@@ -35,6 +35,8 @@ test("xodimlar ma'lumotnomasi: faqat ism va kasb — telefon, PIN, maosh berilma
   assert.deepEqual(byId.w1, {
     id: 'w1',
     fullName: 'Aliyev Vali',
+    displayName: 'Aliyev Vali',
+    photoUrl: null,
     department: 'worker',
     departmentLabel: 'Ishchi',
     specializations: ['gilam', 'parda'],

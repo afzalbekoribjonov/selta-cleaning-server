@@ -26,6 +26,26 @@ export interface Employee {
   attendanceEnabledAt: string | null
   createdAt: string | null
   terminatedAt: string | null
+  /** Xodimning o'zi to'ldirgan profili (sotuv sayti → Profil); eski server javobida bo'lmasligi mumkin. */
+  profile?: EmployeeProfile
+}
+
+export interface EmployeeProfile {
+  firstName: string | null
+  lastName: string | null
+  /** YYYY-MM-DD */
+  birthDate: string | null
+  gender: 'male' | 'female' | null
+  photoUrl: string | null
+  complete: boolean
+}
+
+/** To'liq yillar (Toshkent sanasi bo'yicha). */
+export function ageFromBirthDate(birthDate: string, now: Date = new Date()): number {
+  const today = new Date(now.getTime() + 5 * 3_600_000).toISOString().slice(0, 10)
+  const [by, bm, bd] = birthDate.split('-').map(Number)
+  const [ty, tm, td] = today.split('-').map(Number)
+  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0)
 }
 
 /** "3 yil 2 oy" kabi ish stajini o'qiladigan matnga aylantiradi. */
