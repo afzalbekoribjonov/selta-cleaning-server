@@ -8,9 +8,10 @@ import { TARIFF_CONFIG } from '@/lib/status-config'
 import { Spinner } from '@/components/ui/Spinner'
 import { useEscapeClose } from '@/hooks/useEscapeClose'
 import { WorkRatesCard } from '@/components/products/WorkRatesCard'
+import { groupDigits } from '@/lib/units'
 
 function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${groupDigits(value)} so'm`
 }
 
 function tariffPriceLabel(p: Product, tariff: string): string {
@@ -64,10 +65,10 @@ export default function ProductsPage() {
                   <div className="min-w-0">
                     <div className="truncate text-sm font-bold text-ink">{p.name}</div>
                     <div className="mt-1 flex flex-wrap gap-1.5">
-                      <span className="rounded-full bg-brand-secondary/10 px-2 py-0.5 text-[11px] font-bold text-brand-secondary">
+                      <span className="rounded-full bg-brand-secondary/10 px-2 py-0.5 text-[12px] font-bold text-brand-secondary">
                         {PRODUCT_CATEGORY_CONFIG[p.category]?.label ?? p.category}
                       </span>
-                      <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[11px] font-bold text-brand-primary">
+                      <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[12px] font-bold text-brand-primary">
                         {CALC_TYPE_CONFIG[p.calcType].label}
                       </span>
                     </div>
@@ -125,7 +126,7 @@ export default function ProductsPage() {
                       </span>
                     </td>
                     <td className="px-5 py-3">
-                      <span className="inline-flex items-center rounded-full bg-brand-primary/10 px-2.5 py-1 text-xs font-bold text-brand-primary">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-brand-primary/10 px-2.5 py-1 text-xs font-bold text-brand-primary">
                         {CALC_TYPE_CONFIG[p.calcType].label}
                       </span>
                     </td>
@@ -134,7 +135,7 @@ export default function ProductsPage() {
                         {p.tariffs.map((t) => (
                           <span
                             key={t}
-                            className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold"
+                            className="inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold"
                             style={{ color: TARIFF_CONFIG[t]?.color, backgroundColor: TARIFF_CONFIG[t]?.bg }}
                           >
                             {TARIFF_CONFIG[t]?.label ?? t}

@@ -23,7 +23,7 @@ export function UnitTotals({
   }
 
   const amountClass = size === 'sm' ? 'text-xs font-bold text-ink' : 'font-heading text-base font-extrabold text-ink'
-  const labelClass = size === 'sm' ? 'text-[11px] text-gray-dark' : 'text-xs text-gray-dark'
+  const labelClass = size === 'sm' ? 'text-[12px] text-gray-dark' : 'text-xs text-gray-dark'
 
   return (
     <span className="flex flex-col gap-0.5">

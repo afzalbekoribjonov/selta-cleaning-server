@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Gift } from 'lucide-react'
 import { fetchCustomerBonus } from '@/lib/bonus'
 import { type Order } from '@/lib/orders'
+import { groupDigits } from '@/lib/units'
 
 function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${groupDigits(value)} so'm`
 }
 
 /**
@@ -35,7 +36,7 @@ export function BonusSection({ order }: { order: Order }) {
       {order.bonusAmount > 0 && <Line label="Shu buyurtmada bonusdan ayirildi" value={`-${formatMoney(order.bonusAmount)}`} />}
       {earned > 0 && <Line label="Yakunda mijozga berildi" value={`+${formatMoney(earned)}`} tone="text-success" />}
       {data && data.earnedTotal > 0 && (
-        <p className="mt-1 text-[11px] text-gray-dark">
+        <p className="mt-1 text-[12px] text-gray-dark">
           Jami olgan: {formatMoney(data.earnedTotal)} · ishlatgan: {formatMoney(data.spentTotal)}
         </p>
       )}

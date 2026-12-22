@@ -210,18 +210,18 @@ export function OrderDetailDrawer({
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <StatusBadge status={order.status} />
                 {overdue && (
-                  <span className="flex items-center gap-1 rounded-full bg-danger-bg px-2 py-0.5 text-[11px] font-bold text-danger">
+                  <span className="flex items-center gap-1 rounded-full bg-danger-bg px-2 py-0.5 text-[12px] font-bold text-danger">
                     <AlertTriangle size={11} />
                     Kechikmoqda
                   </span>
                 )}
                 {sourceInfo && (
-                  <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ backgroundColor: sourceInfo.color }}>
+                  <span className="rounded-full px-2 py-0.5 text-[12px] font-bold text-white" style={{ backgroundColor: sourceInfo.color }}>
                     {sourceInfo.name}
                   </span>
                 )}
                 {order.intakeMethod === 'walk_in' && (
-                  <span className="rounded-full bg-brand-accent/25 px-2 py-0.5 text-[11px] font-bold text-ink">O'zi keldi</span>
+                  <span className="rounded-full bg-brand-accent/25 px-2 py-0.5 text-[12px] font-bold text-ink">O'zi keldi</span>
                 )}
               </div>
               {progress && <p className="mt-1 text-xs font-semibold text-gray-dark">{progress}</p>}
@@ -347,7 +347,7 @@ export function OrderDetailDrawer({
                     <article key={c.id} className="rounded-2xl border border-border bg-surface p-3.5">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                         <span className="text-[13px] font-bold text-ink">{c.authorName ?? employees[c.authorId] ?? 'Xodim'}</span>
-                        <span className="text-[11px] tabular-nums text-gray-dark">
+                        <span className="text-[12px] tabular-nums text-gray-dark">
                           {formatDateTimeUz(c.createdAt)}
                           {c.editedAt && ' · tahrirlangan'}
                         </span>
@@ -484,7 +484,7 @@ function OverviewTab({
           <MessageSquare size={16} className="mt-0.5 shrink-0 text-brand-primary" />
           <div className="min-w-0">
             <p className="text-sm text-ink [overflow-wrap:anywhere]">{order.lastComment.text}</p>
-            <p className="mt-0.5 text-[11px] text-gray-dark">
+            <p className="mt-0.5 text-[12px] text-gray-dark">
               Oxirgi izoh · {order.lastComment.authorName || 'Xodim'}
               {order.lastComment.at && ` · ${formatDateTimeUz(order.lastComment.at)}`}
             </p>
@@ -562,7 +562,7 @@ function PhoneLine({ phone }: { phone: string }) {
     >
       <Phone size={13} />
       {phone}
-      <span className="rounded bg-brand-primary/10 px-1.5 text-[10px] font-bold">{copied ? 'Nusxalandi' : 'Nusxalash'}</span>
+      <span className="rounded bg-brand-primary/10 px-1.5 text-[11.5px] font-bold">{copied ? 'Nusxalandi' : 'Nusxalash'}</span>
     </button>
   )
 }
@@ -660,7 +660,7 @@ function HistoryTab({
       )}
 
       {noItemHistory && filter !== 'order' && (
-        <p className="px-1 text-[11px] text-gray">
+        <p className="px-1 text-[12px] text-gray">
           Bu buyurtma mahsulotlari batafsil tarix yozilishidan oldin qo'shilgan — har bir mahsulotning asosiy bosqichlari
           "Mahsulotlar" bo'limida ko'rinadi.
         </p>
@@ -691,7 +691,7 @@ function OrderEventRow({ event: h, employees }: { event: StatusEvent; employees:
           <span>{to?.label ?? h.toStatus}</span>
         </div>
         {h.note && <p className="mt-0.5 text-xs text-gray-dark">{h.note}</p>}
-        <p className="mt-0.5 text-[11px] text-gray-dark">
+        <p className="mt-0.5 text-[12px] text-gray-dark">
           {actorName(employees, h.changedBy, null)} · {formatDateTimeUz(h.changedAt)}
         </p>
       </div>

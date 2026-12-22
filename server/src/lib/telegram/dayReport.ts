@@ -158,6 +158,10 @@ export interface RawEvent {
   collectedAmount: number | null;
   cashAmount: number | null;
   cardAmount: number | null;
+  /** Mijoz ismi (jurnal yozuvidan) — admin "Umumiy ko'rinish" ro'yxatlari uchun. */
+  customerName?: string;
+  /** Hodisa qaysi kun jurnalidan o'qilgan (kunlik grafik uchun). */
+  dateKey?: string;
 }
 
 export interface RawOrder {
@@ -176,6 +180,13 @@ export interface RawOrder {
   itemTariffs: Map<string, string>;
   /** Mahsulotlar nusxasi (`itemsMirror`) — sexga kelganlarni nom bo'yicha sanash uchun. */
   items: RawOrderItem[];
+  customerName?: string;
+  phone?: string;
+  status?: string;
+  /** Ochilgan payt (ISO) — admin ro'yxatlarida vaqt ko'rsatish uchun. */
+  createdAtIso?: string | null;
+  pickedUpAtIso?: string | null;
+  pickedUpByName?: string;
 }
 
 export interface RawOrderItem {
@@ -184,6 +195,8 @@ export interface RawOrderItem {
   calcType: string | null;
   qty: number | null;
   price: number;
+  /** Mahsulot toifasi: "gilam" | "parda" | "boshqa" (eski yozuvlarda yo'q). */
+  category?: string | null;
 }
 
 export interface RawPayment {
@@ -198,6 +211,8 @@ export interface RawExpense {
   name: string;
   amount: number;
   fromCash: boolean;
+  /** Chiqim qaysi kunga yozilgan. */
+  dateKey?: string;
 }
 
 export interface DayReportInput {
@@ -609,6 +624,7 @@ export function toRawOrder(id: string, o: Record<string, unknown>): RawOrder {
         calcType: typeof m.calcType === "string" ? m.calcType : null,
         qty: num(m.qty),
         price: num(m.price) ?? 0,
+        category: typeof m.category === "string" ? m.category : null,
       });
     }
   }
@@ -626,10 +642,16 @@ export function toRawOrder(id: string, o: Record<string, unknown>): RawOrder {
     totalPrice: num(o.totalPrice) ?? 0,
     itemTariffs,
     items,
+    customerName: str(o.customerName),
+    phone: str(o.phone),
+    status: str(o.status),
+    createdAtIso: o.createdAt instanceof Timestamp ? o.createdAt.toDate().toISOString() : null,
+    pickedUpAtIso: o.pickedUpAt instanceof Timestamp ? o.pickedUpAt.toDate().toISOString() : null,
+    pickedUpByName: str(o.pickedUpByName),
   };
 }
 
-function toRawEvent(e: Record<string, unknown>): RawEvent {
+function toRawEvent(e: Record<string, unknown>, dateKey?: string): RawEvent {
   return {
     type: str(e.type),
     orderId: str(e.orderId),
@@ -644,6 +666,8 @@ function toRawEvent(e: Record<string, unknown>): RawEvent {
     collectedAmount: num(e.collectedAmount),
     cashAmount: num(e.cashAmount),
     cardAmount: num(e.cardAmount),
+    customerName: str(e.customerName),
+    ...(dateKey ? { dateKey } : {}),
   };
 }
 
@@ -659,8 +683,12 @@ export function dateKeysInRange(fromKey: string, toKey: string): string[] {
 /** Hisobot oralig'i chegarasi (kun): o'qishlar soni shunga bog'liq. */
 export const MAX_REPORT_DAYS = 92;
 
-/** Oraliq hisobotini bazadan o'qib hisoblaydi (keshsiz). Bitta kun — from = to. */
-export async function computeRangeReport(fromKey: string, toKey: string, now = new Date()): Promise<DayReport> {
+/**
+ * Oraliq hisobotining XOM ma'lumoti — bazadan o'qiydi (keshsiz). Telegram
+ * hisoboti ham, admin "Umumiy ko'rinish" (lib/overview.ts) ham shu bitta
+ * o'qishdan foydalanadi, shuning uchun ikkalasining raqamlari doim bir xil.
+ */
+export async function loadRangeInputs(fromKey: string, toKey: string, now = new Date()): Promise<DayReportInput> {
   const first = businessDayRangeUtc(fromKey);
   const last = businessDayRangeUtc(toKey);
   if (!first || !last || fromKey > toKey) throw new Error(`Noto'g'ri oraliq: ${fromKey}..${toKey}`);
@@ -687,16 +715,22 @@ export async function computeRangeReport(fromKey: string, toKey: string, now = n
   const staffExpenses: RawExpense[] = staffExpensesSnap.docs
     .map((d) => d.data())
     .filter((x) => typeof x.employeeId === "string" && x.employeeId)
-    .map((x) => ({ employeeId: str(x.employeeId), name: str(x.name) || "Chiqim", amount: num(x.amount) ?? 0, fromCash: x.fromCash === true }));
+    .map((x) => ({
+      employeeId: str(x.employeeId),
+      name: str(x.name) || "Chiqim",
+      amount: num(x.amount) ?? 0,
+      fromCash: x.fromCash === true,
+      dateKey: str(x.dateKey) || undefined,
+    }));
   const adminExpenses: RawExpense[] = adminExpensesSnap.docs
     .map((d) => d.data())
     .filter((x) => !x.employeeId && x.recurring !== true)
-    .map((x) => ({ employeeId: "", name: str(x.name), amount: num(x.amount) ?? 0, fromCash: false }));
+    .map((x) => ({ employeeId: "", name: str(x.name), amount: num(x.amount) ?? 0, fromCash: false, dateKey: keyOf(x.date) ?? undefined }));
 
   const orders = new Map<string, RawOrder>();
   for (const doc of [...createdSnap.docs, ...pickedSnap.docs]) orders.set(doc.id, toRawOrder(doc.id, doc.data()));
 
-  const events = eventSnaps.flatMap((snap) => snap.docs.map((d) => toRawEvent(d.data())));
+  const events = eventSnaps.flatMap((snap, i) => snap.docs.map((d) => toRawEvent(d.data(), days[i])));
 
   // Tarif uchun: tarifi yozilmagan (eski) hodisalardagi buyurtmalardan hali o'qilmaganlari.
   const missing = [...new Set(events.filter((e) => !e.tariff).map((e) => e.orderId))]
@@ -710,7 +744,7 @@ export async function computeRangeReport(fromKey: string, toKey: string, now = n
     }
   }
 
-  return buildDayReport({
+  return {
     fromKey,
     dateKey: toKey,
     now,
@@ -722,7 +756,12 @@ export async function computeRangeReport(fromKey: string, toKey: string, now = n
     }),
     expenses: [...staffExpenses, ...adminExpenses],
     employees,
-  });
+  };
+}
+
+/** Oraliq hisobotini bazadan o'qib hisoblaydi (keshsiz). Bitta kun — from = to. */
+export async function computeRangeReport(fromKey: string, toKey: string, now = new Date()): Promise<DayReport> {
+  return buildDayReport(await loadRangeInputs(fromKey, toKey, now));
 }
 
 /** Bitta kun (eski nom saqlangan). */

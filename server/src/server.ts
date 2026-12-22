@@ -27,6 +27,7 @@ import { staffRouter } from "./routes/staff";
 import { hrBotRouter, startHrBot } from "./routes/hrbot";
 import { salesRouter } from "./routes/sales";
 import { profileRouter } from "./routes/profile";
+import { overviewRouter } from "./routes/overview";
 
 const app = express();
 
@@ -67,6 +68,7 @@ app.use("/", staffRouter);
 app.use("/", hrBotRouter);
 app.use("/", salesRouter);
 app.use("/", profileRouter);
+app.use("/", overviewRouter);
 
 const port = process.env.PORT ? Number(process.env.PORT) : 8080;
 app.listen(port, () => {

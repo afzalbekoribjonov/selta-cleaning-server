@@ -79,7 +79,7 @@ export function PermissionsDialog({ employee, onClose }: { employee: Employee; o
             if (list.length === 0) return null
             return (
               <section key={group}>
-                <h3 className="mb-2 px-1 text-[11px] font-extrabold uppercase tracking-wide text-gray-dark">{group}</h3>
+                <h3 className="mb-2 px-1 text-[12px] font-extrabold uppercase tracking-wide text-gray-dark">{group}</h3>
                 <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
                   {list.map((def) => {
                     const on = valueOf(def.key)

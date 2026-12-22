@@ -33,7 +33,7 @@ export function OrderProgress({ order }: { order: Order }) {
           counts[s.key] ? <span key={s.key} style={{ width: `${(counts[s.key] / total) * 100}%`, backgroundColor: s.color }} /> : null,
         )}
       </span>
-      <span className="mt-1 block text-[11.5px] font-semibold leading-snug text-gray-dark">{label}</span>
+      <span className="mt-1 block text-[12.5px] font-semibold leading-snug text-gray-dark">{label}</span>
     </span>
   )
 }

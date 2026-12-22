@@ -99,7 +99,7 @@ export default function PayrollPage() {
           {data && (
             <span className="text-gray-dark">
               {' '}
-              Yangilandi: {new Date(data.generatedAt).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}
+              Yangilandi: {new Date(data.generatedAt).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tashkent' })}
             </span>
           )}
         </p>
@@ -258,7 +258,7 @@ function EmployeesPanel({
                   <h3 className="flex min-w-0 items-center gap-2 text-sm font-extrabold text-ink">
                     <Icon size={15} className="shrink-0 text-brand-primary" />
                     <span className="truncate">{dept.label}</span>
-                    <span className="rounded-full bg-bg px-2 py-0.5 text-[11px] font-bold text-gray-dark">{g.employees.length}</span>
+                    <span className="rounded-full bg-bg px-2 py-0.5 text-[12px] font-bold text-gray-dark">{g.employees.length}</span>
                   </h3>
                   {g.pay !== 0 && <span className="shrink-0 text-xs font-bold text-gray-dark">{formatMoney(g.pay)}</span>}
                 </div>

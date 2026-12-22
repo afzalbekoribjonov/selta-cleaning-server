@@ -44,11 +44,15 @@ export function OrderSummaryCard({
         <span className="flex items-baseline justify-between gap-2">
           <span className="flex min-w-0 items-baseline gap-2">
             <span className="font-heading text-[15px] font-extrabold text-ink">#{order.orderNumber}</span>
-            <span className="text-[11px] text-gray-dark">{formatDateUz(order.createdAt)}</span>
+            <span className="text-[12px] text-gray-dark">{formatDateUz(order.createdAt)}</span>
           </span>
-          <span className="shrink-0 whitespace-nowrap font-heading text-sm font-extrabold tabular-nums text-brand-primary">
-            {formatMoney(order.totalPrice)}
-          </span>
+          {order.totalPrice > 0 || order.status === 'done' ? (
+            <span className="shrink-0 whitespace-nowrap font-heading text-sm font-extrabold tabular-nums text-brand-primary">
+              {formatMoney(order.totalPrice)}
+            </span>
+          ) : (
+            <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold text-gray-dark">Hali o'lchanmagan</span>
+          )}
         </span>
 
         <span className="mt-1 block text-sm font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
@@ -62,7 +66,7 @@ export function OrderSummaryCard({
 
         {/* Holat filtri yoqilganda — buyurtma nima uchun ro'yxatda ekani. */}
         {matchedCount != null && matchedCount > 0 && (
-          <span className="mt-1.5 inline-block rounded-full bg-brand-primary/10 px-2 py-0.5 text-[11px] font-bold text-brand-primary">
+          <span className="mt-1.5 inline-block rounded-full bg-brand-primary/10 px-2 py-0.5 text-[12px] font-bold text-brand-primary">
             {matchedCount} ta {matchedLabel?.toLowerCase()}
           </span>
         )}

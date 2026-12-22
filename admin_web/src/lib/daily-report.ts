@@ -1,4 +1,5 @@
 import { apiPost } from './api'
+import { groupDigits } from './units'
 
 /**
  * Kunlik ko'rsatkichlar paneli — server/src/routes/dailyReport.ts
@@ -174,11 +175,12 @@ export function setCashHandover(date: string, employeeId: string, handedOver: bo
 }
 
 export function formatAmount(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, '')
+  const [int, frac = ''] = (Math.round(value * 100) / 100).toString().split('.')
+  return frac ? `${groupDigits(Number(int))},${frac}` : groupDigits(Number(int))
 }
 
 export function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${groupDigits(value)} so'm`
 }
 
 /** ISO satridan "14:35" — vaqt biznes zonasida (UTC+5) ko'rsatiladi. */

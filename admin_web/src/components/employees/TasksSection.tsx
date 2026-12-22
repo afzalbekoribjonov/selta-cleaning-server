@@ -7,6 +7,7 @@ import { type Employee } from '@/lib/employees'
 import { useEmployeeTasks } from '@/hooks/useEmployeeTasks'
 import { formatDateTimeUz, formatDateUz, UZ_MONTHS_FULL } from '@/lib/date-utils'
 import { Spinner } from '@/components/ui/Spinner'
+import { DateField } from '@/components/ui/PeriodPicker'
 import { useEscapeClose } from '@/hooks/useEscapeClose'
 
 function statusInfo(task: Task): { label: string; color: string; bg: string } {
@@ -87,7 +88,7 @@ export function TasksSection({ employee }: { employee: Employee }) {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-ink">{task.title}</span>
                         <span
-                          className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                          className="rounded-full px-2 py-0.5 text-[11.5px] font-bold"
                           style={{ color: info.color, backgroundColor: info.bg }}
                         >
                           {info.label}
@@ -138,7 +139,7 @@ export function TasksSection({ employee }: { employee: Employee }) {
                       {task.status === 'done' ? (
                         <CheckCircle2 size={16} className="text-success" />
                       ) : (
-                        <span className="text-[10px] font-bold text-gray-dark">Kutilmoqda</span>
+                        <span className="text-[11.5px] font-bold text-gray-dark">Kutilmoqda</span>
                       )}
                       <button
                         title="O'chirish"
@@ -312,12 +313,7 @@ function NewMonthlyTasksDialog({ employeeId, onClose }: { employeeId: string; on
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
             <label className="mb-1.5 block text-sm font-semibold text-ink">Oy</label>
-            <input
-              type="month"
-              value={monthKey}
-              onChange={(e) => setMonthKey(e.target.value)}
-              className="w-full rounded-xl border border-border bg-bg px-4 py-2.5 text-sm outline-none focus:border-brand-primary"
-            />
+            <DateField pick="month" label="Oy" value={monthKey} onChange={setMonthKey} allowFuture className="w-full bg-bg" />
           </div>
 
           <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">

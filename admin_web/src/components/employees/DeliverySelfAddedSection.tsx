@@ -2,9 +2,10 @@ import { PackagePlus } from 'lucide-react'
 import { useDeliverySelfAddedItems } from '@/hooks/useDeliverySelfAddedItems'
 import { UZ_MONTHS_FULL } from '@/lib/date-utils'
 import { Spinner } from '@/components/ui/Spinner'
+import { groupDigits } from '@/lib/units'
 
 function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${groupDigits(value)} so'm`
 }
 
 function monthLabel(yearMonth: string): string {

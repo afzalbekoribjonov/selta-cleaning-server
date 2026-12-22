@@ -101,7 +101,7 @@ function ActivityListRow({ row, dept, rank, share }: { row: ActivityRow; dept: D
     <li className="flex gap-3 py-2.5 first:pt-0.5">
       <span
         className={cn(
-          'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold tabular-nums',
+          'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold tabular-nums',
           rank === 1 ? 'bg-brand-accent text-ink' : 'bg-bg text-gray-dark',
         )}
       >

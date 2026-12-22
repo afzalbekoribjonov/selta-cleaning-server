@@ -14,6 +14,7 @@ import {
 } from "../lib/dailyActivity";
 import { loadEmployeeExpenses } from "../lib/expenses";
 import { loadDayStatsRange } from "../lib/dailyStats";
+import { invalidateOverview } from "../lib/overview";
 
 /**
  * Admin panelining "Kunlik ko'rsatkichlar" bo'limi — istalgan kun uchun:
@@ -510,6 +511,7 @@ dailyReportRouter.post("/adminSetCashHandover", withAuth, requireAdmin, async (r
         { merge: true },
       );
     }
+    invalidateOverview(dateKey);
 
     res.json({ ok: true });
   } catch (err) {

@@ -44,7 +44,7 @@ export function TariffDots({ tariffs, counts }: { tariffs?: string[]; counts?: R
         {keys.map((t) => {
           const info = TARIFF_CONFIG[t]
           return (
-            <span key={t} title={info.label} className="inline-flex items-center gap-1 text-[11px] font-extrabold" style={{ color: info.color }}>
+            <span key={t} title={info.label} className="inline-flex items-center gap-1 text-[12px] font-extrabold" style={{ color: info.color }}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: info.color, boxShadow: `0 0 4px ${info.color}66` }} />
               {counts[t] > 0 ? counts[t] : info.label}
             </span>

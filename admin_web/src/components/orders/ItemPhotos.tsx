@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
 import { apiPost, ApiError } from '@/lib/api'
+import { useEscapeClose } from '@/hooks/useEscapeClose'
 import { useConfirm } from '@/hooks/useConfirm'
 import { formatDateTimeUz } from '@/lib/date-utils'
 import { PHOTO_STATE_LABELS as STATE_LABELS, type ItemPhoto, type ItemPhotos, type PhotoState } from '@/lib/item-photos'
@@ -30,7 +31,7 @@ export function ItemPhotoStrip({ orderId, itemId, photos }: { orderId: string; i
       {(['before', 'ready'] as const).map((state) =>
         photos[state].length === 0 ? null : (
           <div key={state} className="min-w-0">
-            <p className={`mb-1 text-[11px] font-bold ${state === 'before' ? 'text-warning' : 'text-success'}`}>
+            <p className={`mb-1 text-[12px] font-bold ${state === 'before' ? 'text-warning' : 'text-success'}`}>
               {STATE_LABELS[state]}
             </p>
             <div className="flex gap-1.5">
@@ -85,15 +86,15 @@ function PhotoLightbox({
   const [confirmDialog, confirm] = useConfirm()
   const current = entries[index]
 
+  useEscapeClose(onClose)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft' && index > 0) onIndex(index - 1)
       if (e.key === 'ArrowRight' && index < entries.length - 1) onIndex(index + 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [index, entries.length, onClose, onIndex])
+  }, [index, entries.length, onIndex])
 
   async function remove() {
     const ok = await confirm({

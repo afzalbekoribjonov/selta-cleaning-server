@@ -28,7 +28,7 @@ import { useEscapeClose } from '@/hooks/useEscapeClose'
 import { useEmployeesMap } from '@/hooks/useEmployeesMap'
 import { KpiTile } from '@/components/ui/KpiTile'
 import { Panel, Segmented } from '@/components/ui/Panel'
-import { PeriodPicker } from '@/components/ui/PeriodPicker'
+import { DateField, PeriodPicker } from '@/components/ui/PeriodPicker'
 import { DailyChart, ExpenseCalendar, KindsList, MonthsChart } from '@/components/expenses/ExpenseViews'
 
 function todayIso(): string {
@@ -323,7 +323,7 @@ function ExpenseRow({
             <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-info-bg px-2 py-0.5 font-bold text-info">
               <UserRound size={11} className="shrink-0" />
               <span className="truncate">{names[e.employeeId] ?? 'Xodim'}</span>
-              <span className="font-semibold opacity-75">· {e.date.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="font-semibold opacity-75">· {e.date.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
             </span>
           ) : e.recurring ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 px-2 py-0.5 font-bold text-brand-primary">
@@ -431,13 +431,7 @@ function ExpenseFormDialog({ expense, onClose }: { expense?: Expense; onClose: (
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-semibold text-ink">{recurring ? 'Boshlanish sanasi' : 'Sana'}</label>
-            <input
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-border bg-bg px-4 py-2.5 text-sm outline-none focus:border-brand-primary"
-            />
+            <DateField label={recurring ? 'Boshlanish sanasi' : 'Sana'} value={date} onChange={setDate} allowFuture className="w-full bg-bg" />
           </div>
           {byEmployee && (
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-bg px-4 py-3">

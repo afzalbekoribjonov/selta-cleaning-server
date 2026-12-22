@@ -97,11 +97,11 @@ export function AttentionList({ onOpen, className }: { onOpen: (order: Order) =>
                     )}
                   </span>
                   {itemProgressLabel(o) && (
-                    <span className="mt-0.5 block truncate text-[11.5px] text-gray-dark">{itemProgressLabel(o)}</span>
+                    <span className="mt-0.5 block truncate text-[12.5px] text-gray-dark">{itemProgressLabel(o)}</span>
                   )}
                   <span className="mt-1 flex flex-wrap gap-1">
                     {reasons.map((r) => (
-                      <span key={r.kind} className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${REASON_STYLE[r.kind]}`}>
+                      <span key={r.kind} className={`rounded-md px-1.5 py-0.5 text-[12px] font-bold ${REASON_STYLE[r.kind]}`}>
                         {r.text}
                       </span>
                     ))}

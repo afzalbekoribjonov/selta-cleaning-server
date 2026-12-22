@@ -10,15 +10,22 @@
   --color-brand-primary-dark: #430f68;
   --color-brand-secondary: #8c5ac3;
   --color-brand-accent: #fac800;
+  /* Bosh sahifadagi "Kassa" lentasi va Selta Agent sarlavhasi — chuqur binafsha. */
+  --color-brand-deep: #2c0a47;
+  --color-brand-ink: #3d0f63;
+  /* Grafik qatorlari (dataviz validatoridan o'tgan juftlik: tushum / chiqim). */
+  --color-chart-income: #6a2bb0;
+  --color-chart-expense: #f2a600;
 
   --color-ink: #141414;
-  --color-gray: #aaa5af;
-  --color-gray-dark: #7a7482;
-  --color-border: #e7e2ed;
+  /* Kulranglar binafsha oilasida; kichik matn ham o'qilsin (WCAG AA). */
+  --color-gray: #9b95a3;
+  --color-gray-dark: #5f5869;
+  --color-border: #e5dfed;
   --color-surface: #ffffff;
-  --color-bg: #f6f3fa;
+  --color-bg: #f5f2f9;
 
-  --color-success: #1e9e5a;
+  --color-success: #16884c;
   --color-success-bg: #e5f7ec;
   --color-warning: #f59e0b;
   --color-warning-bg: #fff4e0;
@@ -37,14 +44,54 @@
   --color-tariff-premium: #a07a00;
   --color-tariff-premium-bg: #fef6dc;
 
-  --font-heading: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  /* Sarlavha va yirik raqamlar — Rubik: brend logotipidagi (Celebes) yumaloq
+     geometrik shaklga eng yaqin, lotin va kirillni to'liq qo'llaydi. */
+  --font-heading: "Rubik", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
+
+  /* Telefonda ham o'qiladigan matn o'lchamlari (avval 12/14 px edi). */
+  --text-xs: 0.78125rem;
+  --text-xs--line-height: 1.1rem;
+  --text-sm: 0.90625rem;
+  --text-sm--line-height: 1.35rem;
+
+  --shadow-card: 0 1px 2px rgb(44 10 71 / 0.05), 0 4px 16px -6px rgb(44 10 71 / 0.08);
+  --shadow-float: 0 12px 40px -12px rgb(44 10 71 / 0.35);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Klaviatura bilan yurganda fokus har doim ko'rinsin. */
+/* `@layer base` ichida — aks holda qatlamsiz qoida Tailwind utilitalaridan
+   (masalan `focus-visible:outline-none`) ustun keladi. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand-secondary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -81,4 +128,28 @@ h1, h2, h3, h4, h5, h6 {
 @keyframes slide-in {
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dot-pulse {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+/* Gorizontal aylanadigan qatorlarda (tez tanlovlar) aylantirish chizig'i ko'rinmasin. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

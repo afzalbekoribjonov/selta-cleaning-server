@@ -5,6 +5,7 @@ import { Printer, Settings2, Smartphone, X } from 'lucide-react'
 import { apiPost, ApiError } from '@/lib/api'
 import { useEscapeClose } from '@/hooks/useEscapeClose'
 import { Spinner } from '@/components/ui/Spinner'
+import { formatRange } from '@/lib/uz-dates'
 import { layoutReceipt, type ReceiptBlock } from '@/lib/receipt'
 import { printInApp, useAppPrinter } from '@/lib/app-printer'
 
@@ -42,7 +43,7 @@ export function DailyReceiptDialog({ date, onClose }: { date: string; onClose: (
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
             <h3 className="font-heading text-lg font-extrabold text-ink">Kunlik hisobot cheki</h3>
-            <p className="text-xs text-gray-dark">{date} — bazadan hisoblangan</p>
+            <p className="text-xs text-gray-dark">{formatRange({ from: date, to: date })}, bazadan hisoblangan</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-bg" aria-label="Yopish">
             <X size={20} />
@@ -143,7 +144,7 @@ function ReceiptPaper({ lines, plain = false }: { lines: ReturnType<typeof layou
           <pre
             key={i}
             className={`m-0 whitespace-pre font-mono leading-snug text-black ${line.bold ? 'font-bold' : ''} ${
-              line.large ? 'text-[15px]' : 'text-[11px]'
+              line.large ? 'text-[15px]' : 'text-[12px]'
             }`}
           >
             {line.text || ' '}

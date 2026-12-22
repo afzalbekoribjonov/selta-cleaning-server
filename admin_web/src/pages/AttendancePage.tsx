@@ -5,6 +5,7 @@ import { apiPost } from '@/lib/api'
 import { type Employee } from '@/lib/employees'
 import { useAttendanceConfig } from '@/hooks/useAttendanceConfig'
 import { businessDateKey, businessMinutesNow } from '@/lib/business-time'
+import { DateField } from '@/components/ui/PeriodPicker'
 import {
   subscribeAttendanceRecords,
   subscribeAttendanceIssues,
@@ -98,6 +99,12 @@ function computeCellStatus(args: {
   return 'absent'
 }
 
+/** "2026-12-22" → shu kunning mahalliy yarim tuni (brauzer zonasidan qat'i nazar o'sha sana). */
+function dateOfKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
 export default function AttendancePage() {
   const employeesQuery = useQuery({
     queryKey: ['employees'],
@@ -114,7 +121,7 @@ export default function AttendancePage() {
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [rangeMode, setRangeMode] = useState<RangeMode>('week')
-  const [anchorDate, setAnchorDate] = useState(() => new Date())
+  const [anchorDate, setAnchorDate] = useState(() => dateOfKey(businessDateKey(new Date())))
 
   const { start, end, days } = useMemo(() => {
     if (rangeMode === 'day') return { start: anchorDate, end: anchorDate, days: [anchorDate] }
@@ -265,21 +272,19 @@ export default function AttendancePage() {
               ))}
             </div>
             {rangeMode === 'month' ? (
-              <input
-                type="month"
-                value={`${anchorDate.getFullYear()}-${String(anchorDate.getMonth() + 1).padStart(2, '0')}`}
-                onChange={(e) => {
-                  const [y, m] = e.target.value.split('-').map(Number)
-                  if (y && m) setAnchorDate(new Date(y, m - 1, 1))
-                }}
-                className="h-10 w-full rounded-xl border border-border bg-bg px-3 text-sm outline-none focus:border-brand-primary sm:w-44"
+              <DateField
+                pick="month"
+                label="Oyni tanlash"
+                value={toDateKey(anchorDate).slice(0, 7)}
+                onChange={(ym) => setAnchorDate(dateOfKey(`${ym}-01`))}
+                className="w-full sm:w-48"
               />
             ) : (
-              <input
-                type="date"
+              <DateField
+                label="Kunni tanlash"
                 value={toDateKey(anchorDate)}
-                onChange={(e) => e.target.value && setAnchorDate(new Date(e.target.value))}
-                className="h-10 w-full rounded-xl border border-border bg-bg px-3 text-sm outline-none focus:border-brand-primary sm:w-44"
+                onChange={(key) => setAnchorDate(dateOfKey(key))}
+                className="w-full sm:w-48"
               />
             )}
           </div>
@@ -287,7 +292,7 @@ export default function AttendancePage() {
 
         <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border bg-bg/40 px-4 py-2.5 sm:px-5">
           {(['on_time', 'late', 'absent', 'pending', 'gps_issue', 'away', 'day_off'] as CellStatus[]).map((s) => (
-            <span key={s} className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-dark">
+            <span key={s} className="flex items-center gap-1.5 text-[12px] font-semibold text-gray-dark">
               <span className={`h-2.5 w-2.5 rounded-full ${LEGEND_DOT[s]}`} />
               {CELL_CONFIG[s].label}
             </span>
@@ -411,7 +416,7 @@ export default function AttendancePage() {
                               </button>
                             )}
                             {record?.checkedInTime && status !== 'day_off' && (
-                              <div className="mt-0.5 text-[10px] font-semibold text-gray-dark">
+                              <div className="mt-0.5 text-[11.5px] font-semibold text-gray-dark">
                                 {record.checkedInTime}
                               </div>
                             )}

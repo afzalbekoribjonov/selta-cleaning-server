@@ -207,6 +207,12 @@ test("/adminWorkPeriod: xodimlar, ishbay, mahsulotlar statistikasi; oy — maosh
   assert.equal(run.amount, m.body.employees[0].pay.total);
   assert.equal(docs.get(`employees/disp/payrollRuns/${today.slice(0, 7)}`), undefined);
 
+  // Qo'lga tegadigan summa o'zgarmasa ham to'liq maosh (oylik hisobot o'qiydi) yangilanadi.
+  const runPath = `employees/w1/payrollRuns/${today.slice(0, 7)}`;
+  docs.set(runPath, { ...run, breakdown: { ...run.breakdown, grossAmount: 1 } });
+  await call(workRouter, '/adminWorkPeriod', { from: monthStart, to: today }, ADMIN);
+  assert.equal(docs.get(runPath).breakdown.grossAmount, m.body.employees[0].pay.variable + m.body.employees[0].pay.base);
+
   const bad = await call(workRouter, '/adminWorkPeriod', { from: addDays(today, 1), to: addDays(today, 1) }, ADMIN);
   assert.equal(bad.statusCode, 400);
   const long = await call(workRouter, '/adminWorkPeriod', { from: addDays(today, -200), to: today }, ADMIN);

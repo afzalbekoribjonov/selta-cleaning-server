@@ -4,9 +4,10 @@ import { apiPost, ApiError } from '@/lib/api'
 import { prepaidCredit, type Order, type Prepayment } from '@/lib/orders'
 import { formatDateTimeUz } from '@/lib/date-utils'
 import { useConfirm } from '@/hooks/useConfirm'
+import { groupDigits } from '@/lib/units'
 
 function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${groupDigits(value)} so'm`
 }
 
 function methodLabel(p: Prepayment): string {
