@@ -1,6 +1,7 @@
 import { apiPost } from './api'
 import { TARIFF_CONFIG } from './status-config'
 import { UNIT_LABELS, formatQty } from './units'
+import { businessMonthRange } from './business-time'
 import type { DateRange } from './uz-dates'
 
 /**
@@ -97,6 +98,30 @@ export interface WorkPeriod {
 
 export function fetchWorkPeriod(range: DateRange, force = false): Promise<WorkPeriod> {
   return apiPost<WorkPeriod>('/adminWorkPeriod', { from: range.from, to: range.to, ...(force ? { force: true } : {}) })
+}
+
+/** Oy tugagach yana necha kun buyurtmalar o'lchanib, narxi o'zgarib turadi (server: FRESH_DAYS). */
+const SETTLE_DAYS = 7
+
+/** Bitta `payrollRuns` yozuvi: qachon va qaysi usulda hisoblangani. */
+export interface PayrollRunStamp {
+  computedAt: Date | null
+  /** Hozirgi hisob usulida yozilgan (`breakdown.variable` bor). 2026-yil 19-noyabrgacha usul boshqa edi. */
+  currentMethod: boolean
+}
+
+/**
+ * Oy maoshini qayta hisoblash kerakmi: yozuvlar oy yakunlanmasdan saqlangan,
+ * ya'ni oyning qolgan ishi ularga kirmagan. Eski usuldagi yozuvlarga
+ * TEGILMAYDI — ular o'sha paytdagi narxlarda hisoblangan, qayta hisoblash
+ * esa ularni bugungi narxlar bilan almashtirib yuborardi.
+ */
+export function payrollNeedsRefresh(yearMonth: string, runs: PayrollRunStamp[]): boolean {
+  const current = runs.filter((r) => r.currentMethod)
+  if (current.length === 0) return false
+  const settledAt = businessMonthRange(yearMonth).end.getTime() + SETTLE_DAYS * 86_400_000
+  // `null` — hozirgina yozilgan, server vaqti hali kelmagan.
+  return Math.max(...current.map((r) => r.computedAt?.getTime() ?? Infinity)) < settledAt
 }
 
 const UNIT_ORDER: Unit[] = ['sqm', 'meter', 'kg', 'dona']

@@ -4,7 +4,7 @@ import { db } from '@/lib/firebase'
 import { businessMonthRange } from '@/lib/business-time'
 import { UZ_MONTHS_FULL } from '@/lib/date-utils'
 import { fetchMonthTotals, type Expense } from '@/lib/expenses'
-import { fetchWorkPeriod } from '@/lib/work-period'
+import { fetchWorkPeriod, payrollNeedsRefresh, type PayrollRunStamp } from '@/lib/work-period'
 import { monthRange, todayKey } from '@/lib/uz-dates'
 
 export interface MonthReport {
@@ -15,6 +15,8 @@ export interface MonthReport {
   revenue: number
   payroll: number
   payrollComputed: boolean
+  /** Oy tugamasdan saqlangan maosh yozuvini yangilab bo'lmadi — u to'liq emas. */
+  payrollPartial: boolean
   expenses: number
   profit: number
 }
@@ -58,6 +60,7 @@ export function useYearlyReport(year: number, recurring: Expense[] | null) {
 
         const payrollByMonth: Record<string, number> = {}
         const computedMonths = new Set<string>()
+        const stamps: Record<string, PayrollRunStamp[]> = {}
         const yearPrefix = String(year)
         const payrollSnap = await getDocs(
           query(
@@ -71,18 +74,28 @@ export function useYearlyReport(year: number, recurring: Expense[] | null) {
           const ym = data.yearMonth as string
           // Xarajat — to'liq hisoblangan maosh. `amount` avans ayirilgani:
           // avans ham kompaniya puli, chiqimlarga esa alohida yozilmaydi.
-          const gross = (data.breakdown as { grossAmount?: number } | undefined)?.grossAmount
+          const breakdown = data.breakdown as { grossAmount?: number; variable?: number } | undefined
+          const gross = breakdown?.grossAmount
           payrollByMonth[ym] = (payrollByMonth[ym] ?? 0) + (typeof gross === 'number' ? gross : (data.amount ?? 0))
           computedMonths.add(ym)
+          ;(stamps[ym] ??= []).push({
+            computedAt: (data.computedAt as Timestamp | null | undefined)?.toDate() ?? null,
+            currentMethod: typeof breakdown?.variable === 'number',
+          })
         })
 
         // Maosh yozuvi "Maosh" sahifasi ochilganda paydo bo'ladi. Ochilmagan
-        // oy va har kuni o'zgaradigan joriy oy shu yerning o'zida hisoblanadi,
-        // aks holda foyda maoshsiz — oshirib — ko'rsatilardi.
+        // oy, oy tugamasdan saqlangan yozuv va har kuni o'zgaradigan joriy oy
+        // shu yerning o'zida hisoblanadi, aks holda maosh to'liq kirmay,
+        // foyda oshirib ko'rsatilardi.
         const thisMonth = todayKey().slice(0, 7)
         const missing = revenueByMonth
           .map((r, month) => ({ ym: `${year}-${String(month + 1).padStart(2, '0')}`, orders: r.orderCount }))
-          .filter(({ ym, orders }) => ym <= thisMonth && (ym === thisMonth || (orders > 0 && !computedMonths.has(ym))))
+          .filter(
+            ({ ym, orders }) =>
+              ym <= thisMonth && (ym === thisMonth || (computedMonths.has(ym) ? payrollNeedsRefresh(ym, stamps[ym] ?? []) : orders > 0)),
+          )
+        const partialMonths = new Set<string>()
         for (const { ym } of missing) {
           if (cancelled) return
           try {
@@ -91,6 +104,7 @@ export function useYearlyReport(year: number, recurring: Expense[] | null) {
             computedMonths.add(ym)
           } catch (err) {
             // Bitta oy hisoblanmasa hisobot baribir chiqadi, kartada izoh qoladi.
+            if (computedMonths.has(ym)) partialMonths.add(ym)
             // eslint-disable-next-line no-console
             console.error(`Maosh hisoblanmadi (${ym}):`, err)
           }
@@ -109,6 +123,7 @@ export function useYearlyReport(year: number, recurring: Expense[] | null) {
             revenue,
             payroll,
             payrollComputed: computedMonths.has(ym),
+            payrollPartial: partialMonths.has(ym),
             expenses: expenseTotal,
             profit: revenue - payroll - expenseTotal,
           }

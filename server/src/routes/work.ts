@@ -8,6 +8,7 @@ import { computePay, hasWork, type PayResult, type SalaryConfig } from "../lib/s
 import {
   addLine,
   emptyWork,
+  FRESH_DAYS,
   loadPeriodWork,
   type EmployeeWork,
   type Lines,
@@ -46,6 +47,15 @@ export function monthOfRange(from: string, to: string, today: string): string | 
   if (to === lastDayOfMonth(ym)) return ym;
   if (to === today && today.slice(0, 7) === ym) return ym;
   return null;
+}
+
+/**
+ * Oy hisobi qachon yakuniy bo'ladi: oxirgi kunidan keyin ham FRESH_DAYS kun
+ * buyurtmalar o'lchanib, narxi o'zgarib turadi. Shundan oldin yozilgan maosh
+ * oy yakuni emas (admin_web/src/lib/work-period.ts bilan bir xil).
+ */
+export function monthSettledAt(yearMonth: string): Date {
+  return new Date(businessDayRangeUtc(lastDayOfMonth(yearMonth))!.end.getTime() + FRESH_DAYS * 86_400_000);
 }
 
 const sortLines = (lines: Lines): WorkLine[] =>
@@ -141,7 +151,12 @@ workRouter.post("/adminWorkPeriod", withAuth, requireAdmin, async (req: AuthedRe
           // Avans maosh bilan teng o'ssa `amount` o'zgarmaydi — oylik hisobot
           // o'qiydigan to'liq summa (grossAmount) ham solishtiriladi.
           const prevGross = (prev?.breakdown as { grossAmount?: number } | undefined)?.grossAmount;
-          if (!prev || prev.amount !== next.amount || prev.method !== next.method || prevGross !== next.breakdown.grossAmount) {
+          // Oy yakunlangach bir marta sanasi ham yangilanadi: oylik hisobot
+          // yozuv yakuniy ekanini shundan biladi va qayta hisoblatmaydi.
+          const prevAt = prev?.computedAt instanceof Timestamp ? prev.computedAt.toMillis() : 0;
+          const settledAt = monthSettledAt(month).getTime();
+          const notFinal = prevAt < settledAt && Date.now() >= settledAt;
+          if (!prev || notFinal || prev.amount !== next.amount || prev.method !== next.method || prevGross !== next.breakdown.grossAmount) {
             runWrites.push({ ref, data: next });
           }
         } else if (prev) {

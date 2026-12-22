@@ -1,6 +1,6 @@
 import { db } from "./admin";
 import { businessDateString } from "./businessTime";
-import { cashPartOf } from "./dailyActivity";
+import { collectedOf } from "./dailyActivity";
 import { UNIT_BY_CALC_TYPE, unitAmountOf } from "./orderSummary";
 import {
   buildDayReport,
@@ -59,7 +59,7 @@ function normalizeCategory(raw: unknown): string {
 
 /** Mijozdan shu hodisada olingan pul (buildDayReport bilan bir xil qoida). */
 function moneyOf(e: RawEvent): number {
-  if (e.type === "delivered" || e.type === "onsite_done") return e.collectedAmount ?? e.price ?? 0;
+  if (e.type === "delivered" || e.type === "onsite_done") return collectedOf(e);
   if (e.type === "settled" || e.type === "prepaid") return e.collectedAmount ?? 0;
   return 0;
 }

@@ -170,6 +170,9 @@ function MonthCard({ report, delay, isCurrent }: { report: MonthReport; delay: n
           {!report.payrollComputed && (
             <p className="pt-1 text-[12.5px] text-gray-dark">* Maosh hisoblanmadi — foyda maoshsiz ko'rsatilgan</p>
           )}
+          {report.payrollPartial && (
+            <p className="pt-1 text-[12.5px] text-gray-dark">* Maosh to'liq yangilanmadi — foyda aslida kamroq bo'lishi mumkin. Sahifani yangilang.</p>
+          )}
         </div>
       )}
     </div>

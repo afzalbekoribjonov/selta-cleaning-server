@@ -93,6 +93,15 @@ export function cashPartOf(e: { cashAmount?: number | null; collectedAmount?: nu
   return e.cashAmount ?? e.collectedAmount ?? e.price ?? 0;
 }
 
+/**
+ * Topshirishda yoki joyida yuvishda mijozdan olingan pul. Summa kiritilmagan
+ * (`null`) bo'lsa — butun narx olingan deb hisoblanadi; bosh sahifa, kunlik
+ * hisobot va maosh shu bitta qoidada.
+ */
+export function collectedOf(e: { collectedAmount?: number | null; price?: number | null }): number {
+  return e.collectedAmount ?? e.price ?? 0;
+}
+
 /** Berilgan kunning hodisalari jamlanmasi. */
 export function dailyActivityEvents(dateKey: string) {
   return db.collection("dailyActivity").doc(dateKey).collection("events");

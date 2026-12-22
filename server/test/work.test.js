@@ -6,7 +6,7 @@ install();
 const { buildDayWork, emptyWork, unitTotals } = require(DIST + 'lib/workSummary.js');
 const { computePay, hasWork } = require(DIST + 'lib/salaryCalc.js');
 const { ratesFromDocs, invalidateProductRates } = require(DIST + 'lib/productRates.js');
-const { workRouter, monthOfRange } = require(DIST + 'routes/work.js');
+const { workRouter, monthOfRange, monthSettledAt } = require(DIST + 'routes/work.js');
 const { ordersRouter } = require(DIST + 'routes/orders.js');
 const { productsRouter } = require(DIST + 'routes/products.js');
 const { isItemInWarehouse, warehouseItemCount } = require(DIST + 'lib/warehouse.js');
@@ -217,6 +217,57 @@ test("/adminWorkPeriod: xodimlar, ishbay, mahsulotlar statistikasi; oy — maosh
   assert.equal(bad.statusCode, 400);
   const long = await call(workRouter, '/adminWorkPeriod', { from: addDays(today, -200), to: today }, ADMIN);
   assert.equal(long.statusCode, 400);
+});
+
+test("summasi kiritilmagan joyida yuvish/topshirish — butun narx olingan; dastavka foiziga kiradi", () => {
+  const day = buildDayWork('2026-11-10', [
+    ev('onsite_done', 'd1', { orderId: 'o9', itemId: null, itemName: 'Joyida yuvish', calcType: null, qty: null, price: 1200000 }),
+    ev('onsite_done', 'd1', { orderId: 'o10', itemId: null, itemName: 'Joyida yuvish', calcType: null, qty: null, price: 500000, collectedAmount: 450000 }),
+    // Narxi ham yo'q (0 so'm yopilgan) — hech narsa qo'shilmaydi.
+    ev('onsite_done', 'd1', { orderId: 'o11', itemId: null, itemName: 'Joyida yuvish', calcType: null, qty: null, price: 0 }),
+    ev('delivered', 'd1', { price: 200000 }),
+    // Oldindan to'langan: olingani aniq 0 — narx bilan almashtirilmaydi.
+    ev('delivered', 'd1', { itemId: 'i2', price: 90000, collectedAmount: 0, cashAmount: 0 }),
+  ], new Map());
+  const d1 = day.employees.d1;
+  assert.deepEqual(d1.onsite, { orders: 3, revenue: 1700000, collected: 1650000 });
+  assert.equal(d1.deliveredMoney.collected, 200000);
+  assert.equal(d1.deliveredMoney.collected, d1.deliveredMoney.cash);
+
+  const pay = computePay({ method: 'delivery', params: { baseAmount: 1000000, percentOfOrderValue: 3.5, percentOfCashCollected: 3.5 } }, d1, { month: true, advances: 0 });
+  assert.equal(pay.lines[1].amount, Math.round((1850000 * 3.5) / 100));
+});
+
+test("oy maoshi yozuvi: oy tugamasdan saqlangani yangilanadi, yakuniysi qayta yozilmaydi", async () => {
+  assert.equal(monthSettledAt('2026-11').toISOString(), '2026-12-07T19:00:00.000Z');
+
+  const month = addDays(`${today.slice(0, 7)}-01`, -35).slice(0, 7);
+  const from = `${month}-01`;
+  const to = addDays(`${addDays(from, 32).slice(0, 7)}-01`, -1);
+  docs.set('employees/w1', { fullName: 'Bobur', department: 'worker', status: 'active', salary: { method: 'washing', params: { baseAmount: 1000000 } } });
+  docs.set('products/p1', { name: 'Gilam', calcType: 'sqm', workRates: { wash: 2000 } });
+  docs.set(`dailyActivity/${to}/events/washed__i1__${to}`, ev('washed', 'w1', { tariff: 'express' }));
+  const path = `employees/w1/payrollRuns/${month}`;
+  const view = () => call(workRouter, '/adminWorkPeriod', { from, to }, ADMIN);
+
+  // Oyning oxirgi kuni ishi kirmagan eski yozuv — to'liq summa bilan almashadi.
+  const early = Timestamp.fromDate(new Date(dayStart(to)));
+  docs.set(path, { yearMonth: month, method: 'washing', amount: 1000000, breakdown: { grossAmount: 1000000, variable: 0, baseAmount: 1000000, advancesTotal: 0 }, computedAt: early });
+  await view();
+  assert.equal(docs.get(path).amount, 1020000);
+  assert.ok(docs.get(path).computedAt.toMillis() >= monthSettledAt(month).getTime());
+
+  // Summasi to'g'ri, lekin sanasi eski — faqat sanasi yangilanadi (hisobot boshqa so'ramaydi).
+  docs.set(path, { ...docs.get(path), computedAt: early });
+  await view();
+  assert.equal(docs.get(path).amount, 1020000);
+  assert.ok(docs.get(path).computedAt.toMillis() > early.toMillis());
+
+  // Yakuniy va o'zgarmagan yozuvga tegilmaydi.
+  const final = Timestamp.fromDate(new Date(monthSettledAt(month).getTime() + 1000));
+  docs.set(path, { ...docs.get(path), computedAt: final });
+  await view();
+  assert.equal(docs.get(path).computedAt.toMillis(), final.toMillis());
 });
 
 test("qayta yuvish: jurnalda yuvgan xodim hisobiga yoziladi va unga ogohlantirish boradi", async () => {

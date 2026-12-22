@@ -938,6 +938,7 @@ async function employeeSalary(e: AgentEmployee, r: DateRange, explicit: boolean,
   const rows: { label: string; value: string; hint?: string; strong?: boolean; tone?: Tone }[] = [
     ...pay.lines.map((l) => ({ label: l.label, value: som(l.amount), hint: l.detail || undefined })),
   ]
+  if (pay.baseIncluded && pay.base > 0) rows.push({ label: 'Baza (oylik)', value: som(pay.base) })
   if (pay.advances > 0) rows.push({ label: 'Berilgan avanslar', value: `−${som(pay.advances)}` })
   rows.push({ label: w.month ? "Qo'lga beriladi" : 'Jami', value: som(pay.total), strong: true, tone: 'accent' })
   return answer(

@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "./admin";
 import { businessDateString, businessDayRangeUtc } from "./businessTime";
-import { cashPartOf, dailyActivityEvents } from "./dailyActivity";
+import { cashPartOf, collectedOf, dailyActivityEvents } from "./dailyActivity";
 import { UNIT_BY_CALC_TYPE, unitAmountOf } from "./orderSummary";
 import { TARIFF_KEYS } from "./tariffConfig";
 
@@ -25,8 +25,11 @@ import { TARIFF_KEYS } from "./tariffConfig";
  * mahsulotlarini o'qirdi.
  */
 
-/** 2: qayta yuvish alohida (`rewashed`), qatorlarda productId. */
-export const WORK_SUMMARY_VERSION = 2;
+/**
+ * 2: qayta yuvish alohida (`rewashed`), qatorlarda productId.
+ * 3: summasi kiritilmagan topshirish/joyida yuvish — butun narx olingan (avval 0 edi).
+ */
+export const WORK_SUMMARY_VERSION = 3;
 /** Shu kundan yangi kunlar keshlanmaydi (buyurtmalar hali o'lchanayotgan bo'ladi). */
 export const FRESH_DAYS = 7;
 
@@ -284,7 +287,7 @@ export function buildDayWork(
         const w = work(employeeId);
         if (itemId) addLine(w.delivered, line());
         w.deliveredMoney.value += price;
-        w.deliveredMoney.collected += num(e.collectedAmount) ?? 0;
+        w.deliveredMoney.collected += collectedOf(e as { collectedAmount?: number | null; price?: number | null });
         w.deliveredMoney.cash += cashPartOf(e as { cashAmount?: number | null; collectedAmount?: number | null; price?: number | null });
         w.deliveredMoney.card += num(e.cardAmount) ?? 0;
         break;
@@ -293,7 +296,7 @@ export function buildDayWork(
         const w = work(employeeId);
         w.onsite.orders += 1;
         w.onsite.revenue += price;
-        w.onsite.collected += num(e.collectedAmount) ?? 0;
+        w.onsite.collected += collectedOf(e as { collectedAmount?: number | null; price?: number | null });
         for (const member of info(orderId).team) {
           const t = work(member);
           t.onsiteTeam.orders += 1;
