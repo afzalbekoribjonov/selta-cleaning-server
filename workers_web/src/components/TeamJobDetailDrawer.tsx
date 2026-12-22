@@ -14,6 +14,8 @@ import { useAuth } from '@/lib/auth-context'
 import { describeApiError } from '@/lib/api'
 import { isOverdue } from '@/lib/orders'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { OnsitePaymentFields } from '@/components/OnsitePaymentFields'
+import { EMPTY_PAYMENT, buildOnsitePayment, onsiteDue } from '@/lib/onsite-payment'
 
 function formatMoney(v: number): string {
   return `${Math.round(v).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
@@ -29,6 +31,7 @@ export function TeamJobDetailDrawer({ orderId, onClose }: { orderId: string; onC
   const [addOpen, setAddOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<OrderItem | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [payment, setPayment] = useState(EMPTY_PAYMENT)
   const [error, setError] = useState<string | null>(null)
 
   const nextStage = order ? NEXT_STAGE[order.status] : undefined
@@ -38,8 +41,11 @@ export function TeamJobDetailDrawer({ orderId, onClose }: { orderId: string; onC
   async function advance() {
     if (!order || !nextStage) return
     setError(null)
+    // Yakunlashda olingan summa majburiy — xato oynaning o'zida ko'rinadi.
+    const body = nextStage === 'done' ? buildOnsitePayment(payment, onsiteDue(order)) : undefined
+    if (typeof body === 'string') throw new Error(body)
     try {
-      await changeOrderStatus(order.id, nextStage, profile?.fullName)
+      await changeOrderStatus(order.id, nextStage, profile?.fullName, body)
       onClose()
     } catch (e) {
       const message = describeApiError(e)
@@ -161,6 +167,11 @@ export function TeamJobDetailDrawer({ orderId, onClose }: { orderId: string; onC
               : `#${order.orderNumber} buyurtma bo'yicha ishni boshlaysizmi?`
           }
           confirmLabel={actionLabel}
+          extra={
+            order.status === 'in_progress' ? (
+              <OnsitePaymentFields order={order} value={payment} onChange={setPayment} />
+            ) : undefined
+          }
           onConfirm={advance}
           onClose={() => setConfirmOpen(false)}
         />

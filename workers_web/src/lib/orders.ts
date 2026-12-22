@@ -25,6 +25,8 @@ export interface Order {
   assignedTeam: string[]
   totalArea: number
   totalPrice: number
+  /** Ishlatilmagan oldindan to'lov va bonus (server: lib/prepayments.ts). */
+  prepaidCredit: number
   createdBy: string
   collectedAmount?: number
   hasFailedItem?: boolean
@@ -63,6 +65,7 @@ function toOrder(snap: QueryDocumentSnapshot | DocumentSnapshot): Order {
     assignedTeam: data.assignedTeam ?? [],
     totalArea: data.totalArea ?? 0,
     totalPrice: data.totalPrice ?? 0,
+    prepaidCredit: Math.max(0, (data.prepaidAmount ?? 0) + (data.bonusAmount ?? 0) - (data.prepaidUsed ?? 0)),
     createdBy: data.createdBy ?? '',
     collectedAmount: data.collectedAmount ?? undefined,
     hasFailedItem: data.hasFailedItem ?? undefined,

@@ -9,6 +9,7 @@ import '../../core/services/auth_service.dart' show describeApiError;
 import '../../core/services/order_items_provider.dart';
 import '../../core/services/orders_repository.dart';
 import '../../core/utils/date_utils.dart';
+import '../delivery/delivery_payment_sheet.dart' show openOnsiteFinishSheet;
 import 'catalog_item_sheet.dart';
 import 'order_people.dart';
 import 'comments_section.dart';
@@ -51,6 +52,12 @@ class _TeamJobDetailSheetState extends ConsumerState<_TeamJobDetailSheet> {
   Future<void> _advance() async {
     final next = _nextStage[_order.status];
     if (next == null) return;
+    // Yakunlashda olingan summa majburiy so'raladi.
+    if (next == 'done') {
+      final finished = await openOnsiteFinishSheet(context, order: _order);
+      if (finished && mounted) Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _advancing = true;
       _error = null;

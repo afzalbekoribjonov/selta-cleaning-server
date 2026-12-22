@@ -369,7 +369,7 @@ paymentsRouter.post("/settlePayment", withAuth, async (req: AuthedRequest, res) 
         orderNumber: (payment.orderNumber as number) ?? 0,
         customerName: (payment.customerName as string) ?? "",
         phone: (payment.phone as string) ?? "",
-        serviceType: "pickup",
+        serviceType: (payment.serviceType as string | undefined) ?? "pickup",
         employeeId,
         itemName: "Yopilgan to'lov",
         collectedAmount: settledAmount,
@@ -557,16 +557,16 @@ paymentsRouter.post("/adminBackfillPaymentSummary", withAuth, requireAdmin, asyn
     ]);
 
     const byOrder = summarizePayments(paymentsSnap.docs.map((d) => d.data()));
-    // Joyida yuvish to'lov yozuvisiz yakunlanadi: olingan pul — kiritilgan
-    // summa yoki (kiritilmagan bo'lsa) narxning kreditdan qolgan qismi.
+    // Joyida yuvish odatda to'lov yozuvisiz yakunlanadi: olingan pul —
+    // kiritilgan summa yoki (kiritilmagan bo'lsa) narxning kreditdan qolgan
+    // qismi. Qarz/chegirma bilan yopilganida yozuv bor va pul unda sanalgan.
     for (const doc of onsiteDoneSnap.docs) {
+      if (byOrder.has(doc.id)) continue;
       const o = doc.data();
       const credit = ((o.prepaidUsed as number | undefined) ?? 0);
       const collected =
         typeof o.collectedAmount === "number" ? o.collectedAmount : Math.max(0, ((o.totalPrice as number | undefined) ?? 0) - credit);
-      const entry = byOrder.get(doc.id) ?? { paidTotal: 0, discountTotal: 0, debtTotal: 0 };
-      entry.paidTotal += collected;
-      byOrder.set(doc.id, entry);
+      byOrder.set(doc.id, { paidTotal: collected, discountTotal: 0, debtTotal: 0 });
     }
 
     const ids = [...byOrder.keys()];

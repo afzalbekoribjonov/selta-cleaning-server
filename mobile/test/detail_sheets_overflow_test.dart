@@ -335,6 +335,17 @@ void main() {
         await scrollThrough(tester);
         expectNoLayoutError(tester);
       });
+
+      testWidgets('Joyida yuvish: "YAKUNLASH" summa oynasini ochadi', (tester) async {
+        final onsite = nastyOrder(serviceType: 'onsite', status: 'in_progress');
+        await pumpSheet(tester, (c) => openTeamJobDetailSheet(c, onsite),
+            order: onsite, department: 'worker', width: width, scale: scale);
+        await tester.scrollUntilVisible(find.text('YAKUNLASH'), 300, scrollable: find.byType(Scrollable).last);
+        await tester.tap(find.text('YAKUNLASH'));
+        await tester.pumpAndSettle();
+        expect(find.text('Mijozdan olingan summa'), findsOneWidget);
+        expectNoLayoutError(tester);
+      });
     });
   }
 }

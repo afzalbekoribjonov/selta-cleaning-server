@@ -74,7 +74,7 @@ export function ConfirmDialog({
       onClick={() => !busy && onClose()}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-6"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-6"
         onClick={(e) => e.stopPropagation()}
       >
         {danger && (

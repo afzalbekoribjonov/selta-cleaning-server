@@ -176,10 +176,17 @@ List<Order> applyToOrders(List<Order> base, List<PendingAction> actions) {
         final o = byId[id];
         if (o == null) continue;
         final at = e['pickedUpAt'];
+        // Joyida yuvish yakunidagi to'lov — MUTLAQ qiymatlar, qayta
+        // qo'llash zararsiz.
+        final sum = e['paymentSummary'] as Map?;
         byId[id] = o.copyWith(
           status: e['to'] as String?,
           pickedUpBy: e['pickedUpBy'] as String?,
           pickedUpAt: at is num ? DateTime.fromMillisecondsSinceEpoch(at.toInt()) : null,
+          prepaidUsed: e['prepaidUsed'] as num?,
+          paidTotal: sum?['paidTotal'] as num?,
+          discountTotal: sum?['discountTotal'] as num?,
+          debtTotal: sum?['debtTotal'] as num?,
         );
       case EffectKind.itemsChange:
         final o = byId[id];

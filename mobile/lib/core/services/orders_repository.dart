@@ -466,8 +466,13 @@ class OrdersRepository {
     required String toStatus,
     String? note,
     num? collectedAmount,
+    num? cashAmount,
+    num? cardAmount,
+    String? kind,
     String? gpsCoords,
     String? actorName,
+    num? prepaidUsedAfter,
+    Map<String, num>? paymentSummaryAfter,
   }) async {
     final pickedUp = toStatus == 'brought_in';
     _enqueue(
@@ -479,12 +484,17 @@ class OrdersRepository {
         'toStatus': toStatus,
         if (note != null) 'note': note,
         if (collectedAmount != null) 'collectedAmount': collectedAmount,
+        if (cashAmount != null) 'cashAmount': cashAmount,
+        if (cardAmount != null) 'cardAmount': cardAmount,
+        if (kind != null) 'kind': kind,
         if (gpsCoords != null) 'gpsCoords': gpsCoords,
         if (actorName != null) 'actorName': actorName,
       },
       effect: {
         'kind': EffectKind.orderStatus,
         'to': toStatus,
+        if (prepaidUsedAfter != null) 'prepaidUsed': prepaidUsedAfter,
+        if (paymentSummaryAfter != null) 'paymentSummary': paymentSummaryAfter,
         if (pickedUp) 'pickedUpBy': _employeeId,
         if (pickedUp) 'pickedUpAt': DateTime.now().millisecondsSinceEpoch,
       },

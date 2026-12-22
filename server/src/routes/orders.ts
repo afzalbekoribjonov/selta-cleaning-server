@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "../lib/admin";
 import { computeDueDate, isValidTransition, isValidItemTransition, type ServiceType } from "../lib/pipeline";
 import { loadTariffs, tariffDays } from "../lib/tariffs";
@@ -12,6 +12,8 @@ import { logDailyActivity, itemActivityRefs } from "../lib/dailyActivity";
 import { prepaidCredit, prepaidToApply } from "../lib/prepayments";
 import { prepareCompletionBonus } from "../lib/bonus";
 import { paymentSummaryIncrements } from "../lib/paymentSummary";
+import { resolveOnsitePayment } from "../lib/onsitePayment";
+import { businessDateString } from "../lib/businessTime";
 import { diffItem, itemSnapshot, recordItemEvent } from "../lib/itemHistory";
 import { deleteImageKitFiles } from "../lib/imagekit";
 import { photoFileIdsOf } from "../lib/itemPhotos";
@@ -370,11 +372,12 @@ const MANUAL_TRANSITIONS: Record<ServiceType, Record<string, string[]>> = {
 
 ordersRouter.post("/changeOrderStatus", withAuth, async (req: AuthedRequest, res) => {
   try {
-    const { orderId, toStatus, note, collectedAmount, gpsCoords, actorName } = req.body ?? {};
+    const { orderId, toStatus, note, collectedAmount, cashAmount, cardAmount, kind, gpsCoords, actorName } = req.body ?? {};
     const role = req.auth!.role!;
     const employeeId = req.auth!.employeeId ?? req.auth!.uid;
 
     const orderRef = db.collection("orders").doc(orderId);
+    const paymentRef = db.collection("payments").doc();
     let orderNumber = 0;
     // Kunlik jurnal uchun bitta payt — tranzaksiya qayta urinsa ham
     // hodisa kuni siljib ketmasligi uchun shu yerda ushlab turiladi.
@@ -439,8 +442,15 @@ ordersRouter.post("/changeOrderStatus", withAuth, async (req: AuthedRequest, res
       // ikkinchi marta sanalmasligi kerak). Oldindan to'lov to'liq yopgan
       // bo'lsa aniq 0 yoziladi: `null` kunlik hisobda "butun narx" degani.
       const orderPrice = (order.totalPrice as number | undefined) ?? 0;
-      const prepaidApplied = toStatus === "done" ? prepaidToApply(prepaidCredit(order), orderPrice) : 0;
+      const credit = prepaidCredit(order);
+      const prepaidApplied = toStatus === "done" ? prepaidToApply(credit, orderPrice) : 0;
       let collected: number | null = typeof collectedAmount === "number" && collectedAmount > 0 ? collectedAmount : null;
+      // Joyida yuvish: pul qayd etilmasdan yakunlanmaydi (lib/onsitePayment.ts).
+      const onsitePayment =
+        toStatus === "done" && serviceType === "onsite"
+          ? resolveOnsitePayment({ collectedAmount, cashAmount, cardAmount, kind, orderPrice, prepaidApplied, credit })
+          : null;
+      if (onsitePayment) collected = onsitePayment.paid;
       if (collected === null && prepaidApplied > 0) collected = orderPrice - prepaidApplied;
       if (toStatus === "done") {
         if (collected !== null) attributionUpdate.collectedAmount = collected;
@@ -448,7 +458,10 @@ ordersRouter.post("/changeOrderStatus", withAuth, async (req: AuthedRequest, res
         // Joyida yuvishda summa kiritilmagan bo'lsa — narxning kreditdan
         // qolgani olingan deb hisoblanadi (kunlik hisob bilan bir xil qoida).
         const received = collected ?? (serviceType === "onsite" ? Math.max(0, orderPrice - prepaidApplied) : 0);
-        Object.assign(attributionUpdate, paymentSummaryIncrements(received, "full", 0));
+        Object.assign(
+          attributionUpdate,
+          paymentSummaryIncrements(received, onsitePayment?.kind ?? "full", onsitePayment?.shortfall ?? 0),
+        );
       }
 
       // Yakunlanish — mijozga keshbek (lib/bonus.ts). Joyida yuvishda
@@ -486,6 +499,39 @@ ordersRouter.post("/changeOrderStatus", withAuth, async (req: AuthedRequest, res
           tariff: (order.tariff as string | undefined) ?? null,
           price: orderPrice,
           collectedAmount: collected,
+          cashAmount: onsitePayment?.cashAmount ?? null,
+          cardAmount: onsitePayment?.cardAmount ?? null,
+        });
+      }
+
+      // Kam olingan pul — "Qarz va chegirmalar"da ko'rinishi va qarz
+      // keyin yopilishi uchun (routes/payments.ts: /settlePayment).
+      if (onsitePayment && onsitePayment.shortfall > 0) {
+        tx.set(paymentRef, {
+          orderId,
+          orderNumber: (order.orderNumber as number) ?? 0,
+          customerName: (order.customerName as string) ?? "",
+          phone: (order.phone as string) ?? "",
+          serviceType,
+          employeeId,
+          dateKey: businessDateString(now),
+          at: Timestamp.fromDate(now),
+          itemIds: [],
+          itemCount: 0,
+          remainingItemCount: 0,
+          dueAmount: onsitePayment.paid + onsitePayment.shortfall,
+          grossAmount: Math.round(orderPrice),
+          prepaidApplied,
+          paidAmount: onsitePayment.paid,
+          cashAmount: onsitePayment.cashAmount,
+          cardAmount: onsitePayment.cardAmount,
+          shortfall: onsitePayment.shortfall,
+          kind: onsitePayment.kind,
+          settled: onsitePayment.kind === "discount",
+          settledAt: null,
+          settledBy: null,
+          settledAmount: 0,
+          note: typeof note === "string" && note.trim() ? note.trim() : null,
         });
       }
 

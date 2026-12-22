@@ -56,11 +56,28 @@ Future<bool> openDeliveryPaymentSheet(
   return result ?? false;
 }
 
+/// Joyida yuvishni yakunlash — xuddi shu to'lov oynasi, faqat mahsulot
+/// tanlanmaydi: ish butunligicha yopiladi.
+///
+/// Summa MAJBURIY. Avval ilova uni umuman so'ramasdi: narxli mahsulot
+/// qo'shilmagan buyurtma 0 so'm bilan yopilar, olingan pul esa faqat
+/// izohda qolib ketardi (server: lib/onsitePayment.ts).
+Future<bool> openOnsiteFinishSheet(BuildContext context, {required Order order}) async {
+  final result = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _PaymentSheet(order: order, readyItems: const [], onsite: true),
+  );
+  return result ?? false;
+}
+
 class _PaymentSheet extends ConsumerStatefulWidget {
   final Order order;
   final List<OrderItem> readyItems;
+  final bool onsite;
 
-  const _PaymentSheet({required this.order, required this.readyItems});
+  const _PaymentSheet({required this.order, required this.readyItems, this.onsite = false});
 
   @override
   ConsumerState<_PaymentSheet> createState() => _PaymentSheetState();
@@ -101,8 +118,13 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
 
   List<OrderItem> get _selectedItems => widget.readyItems.where((i) => _selected.contains(i.id)).toList();
 
-  /// Tanlangan mahsulotlar narxi.
-  num get _gross => _selectedItems.fold<num>(0, (sum, i) => sum + i.price);
+  /// Tanlangan mahsulotlar narxi (joyida yuvishda — butun buyurtma).
+  num get _gross =>
+      widget.onsite ? widget.order.totalPrice : _selectedItems.fold<num>(0, (sum, i) => sum + i.price);
+
+  /// Joyida yuvishda narx ham, oldindan to'lov ham yo'q — olingan pul faqat
+  /// shu yerda kiritiladi, 0 qabul qilinmaydi (server ham rad etadi).
+  bool get _amountIsOnlyRecord => widget.onsite && _gross <= 0 && widget.order.prepaidCredit + _bonusAdded <= 0;
 
   /// Oldindan to'langan qoldiqdan shu topshirishga ishlatiladigani —
   /// server ham aynan shunday hisoblaydi (lib/prepayments.ts).
@@ -119,7 +141,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
   /// yopgan bo'lsa bo'sh maydon 0 degani — dastavchik hech narsa olmaydi.
   num get _paid {
     final text = _amountController.text.replaceAll(' ', '').replaceAll(',', '.');
-    if (text.isEmpty) return _due == 0 ? 0 : -1;
+    if (text.isEmpty) return _due == 0 && !_amountIsOnlyRecord ? 0 : -1;
     return num.tryParse(text) ?? -1;
   }
 
@@ -132,7 +154,8 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
 
   /// Tanlanmagan (hali yetkazilmagan) mahsulot qoladimi — "Qisman
   /// to'landi" faqat shunda mantiqiy.
-  bool get _hasRemaining => _selected.length < widget.readyItems.length || _hasUndeliveredElsewhere;
+  bool get _hasRemaining =>
+      !widget.onsite && (_selected.length < widget.readyItems.length || _hasUndeliveredElsewhere);
 
   bool get _hasUndeliveredElsewhere {
     final counts = widget.order.itemStatusCounts;
@@ -214,7 +237,11 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
       setState(() => _error = 'Mijozdan olingan summani kiriting');
       return;
     }
-    if (_selected.isEmpty) {
+    if (paid == 0 && _amountIsOnlyRecord) {
+      setState(() => _error = "0 so'm bilan yakunlab bo'lmaydi. Olingan summani kiriting yoki mahsulotlarni narxi bilan qo'shing");
+      return;
+    }
+    if (!widget.onsite && _selected.isEmpty) {
       setState(() => _error = 'Kamida bitta mahsulot tanlang');
       return;
     }
@@ -235,24 +262,38 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
     try {
       final name = ref.read(currentEmployeeProvider).valueOrNull?['fullName'] as String?;
       final applied = _prepaidApplied;
-      await ref.read(ordersRepositoryProvider).deliverOrderItems(
-            orderId: widget.order.id,
-            itemIds: _selected.toList(),
-            paidAmount: paid,
-            cashAmount: split.cash,
-            cardAmount: split.card,
-            kind: _kind == null ? null : _kindKeys[_kind!],
-            actorName: name,
-            prepaidUsedAfter: applied > 0 ? widget.order.prepaidUsed + applied : null,
-            // Ekranda (va chekda) javob kelguncha — server ham aynan shunday
-            // yig'adi (lib/paymentSummary.ts).
-            paymentSummaryAfter: paymentSummaryAfterDelivery(
-              widget.order,
-              paid: paid,
-              shortfall: _shortfall,
-              kind: _kind == null ? null : _kindKeys[_kind!],
-            ),
-          );
+      final kind = _kind == null ? null : _kindKeys[_kind!];
+      final prepaidUsedAfter = applied > 0 ? widget.order.prepaidUsed + applied : null;
+      // Ekranda (va chekda) javob kelguncha — server ham aynan shunday
+      // yig'adi (lib/paymentSummary.ts).
+      final summaryAfter =
+          paymentSummaryAfterDelivery(widget.order, paid: paid, shortfall: _shortfall, kind: kind);
+      final repo = ref.read(ordersRepositoryProvider);
+      if (widget.onsite) {
+        await repo.changeOrderStatus(
+          orderId: widget.order.id,
+          toStatus: 'done',
+          collectedAmount: paid,
+          cashAmount: split.cash,
+          cardAmount: split.card,
+          kind: kind,
+          actorName: name,
+          prepaidUsedAfter: prepaidUsedAfter,
+          paymentSummaryAfter: summaryAfter,
+        );
+      } else {
+        await repo.deliverOrderItems(
+          orderId: widget.order.id,
+          itemIds: _selected.toList(),
+          paidAmount: paid,
+          cashAmount: split.cash,
+          cardAmount: split.card,
+          kind: kind,
+          actorName: name,
+          prepaidUsedAfter: prepaidUsedAfter,
+          paymentSummaryAfter: summaryAfter,
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (err) {
       if (mounted) {
@@ -293,7 +334,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Buyurtma ${widget.order.displayNumber}',
+                widget.onsite ? 'Joyida yuvish ${widget.order.displayNumber}' : 'Buyurtma ${widget.order.displayNumber}',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.ink),
               ),
               Text(
@@ -336,7 +377,22 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                 ),
                 const SizedBox(height: 4),
               ],
-              _SummaryRow(label: 'To\'lanishi kerak', value: formatMoneyUz(due), bold: true),
+              if (_amountIsOnlyRecord)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.warning.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+                  ),
+                  child: const Text(
+                    "Buyurtmada narxli mahsulot yo'q. Avval mahsulotlarni narxi bilan qo'shsangiz, "
+                    "buyurtma summasi hisobotda to'g'ri chiqadi.",
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.ink),
+                  ),
+                )
+              else
+                _SummaryRow(label: 'To\'lanishi kerak', value: formatMoneyUz(due), bold: true),
               _bonusButton(),
               const SizedBox(height: 12),
 
@@ -365,13 +421,14 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.ink),
               ),
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => setState(() {
-                  _amountController.text = due.round().toString();
-                  _kind = null;
-                }),
-                child: const Text("To'liq summani kiritish", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-              ),
+              if (!_amountIsOnlyRecord)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _amountController.text = due.round().toString();
+                    _kind = null;
+                  }),
+                  child: const Text("To'liq summani kiritish", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                ),
 
               // To'lov usuli summa kiritilgandan keyin so'raladi —
               // taqsimot aynan shu summadan kelib chiqadi.
@@ -413,7 +470,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                         ),
                       _KindButton(
                         label: 'Qarz qilish',
-                        hint: 'Mahsulotni oldi, pul qarzga qoldi',
+                        hint: widget.onsite ? 'Ish bajarildi, pul qarzga qoldi' : 'Mahsulotni oldi, pul qarzga qoldi',
                         tone: AppColors.danger,
                         selected: _kind == ShortfallKind.debt,
                         onTap: () => setState(() => _kind = ShortfallKind.debt),
@@ -452,7 +509,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : Text(
-                        'Topshirish (${_selected.length} ta)',
+                        widget.onsite ? 'Yakunlash' : 'Topshirish (${_selected.length} ta)',
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                       ),
               ),
