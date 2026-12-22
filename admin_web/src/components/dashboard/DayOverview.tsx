@@ -301,7 +301,7 @@ function KpiCard({
           {totals.map((t) => (
             <span key={t.unit} className="inline-flex items-baseline gap-0.5 rounded-lg bg-bg px-1.5 py-0.5">
               <span className="text-[13px] font-extrabold tabular-nums text-ink">{formatQty(t.amount, t.unit)}</span>
-              <span className="text-[11px] font-semibold text-gray-dark">{t.label}</span>
+              <span className="text-[12px] font-semibold text-gray-dark">{t.label}</span>
             </span>
           ))}
         </div>
@@ -315,8 +315,8 @@ function KpiCard({
 
       {(detail || warning) && (
         <div className="mt-auto pt-2">
-          {detail && <div className="line-clamp-2 text-[11.5px] leading-snug text-gray-dark">{empty ? "Bu kunda yozuv yo'q" : detail}</div>}
-          {warning && <div className="line-clamp-2 text-[11.5px] font-bold leading-snug text-danger">{warning}</div>}
+          {detail && <div className="line-clamp-2 text-[12.5px] leading-snug text-gray-dark">{empty ? "Bu kunda yozuv yo'q" : detail}</div>}
+          {warning && <div className="line-clamp-2 text-[12.5px] font-bold leading-snug text-danger">{warning}</div>}
         </div>
       )}
     </>
@@ -335,11 +335,11 @@ function KpiCard({
 function Delta({ value, prev }: { value: number | null; prev?: number | null }) {
   if (value === null || prev === undefined || prev === null) return <div className="h-4" />
   const diff = value - prev
-  if (diff === 0) return <div className="mt-0.5 h-4 text-[11px] font-semibold text-gray-dark">kechagidek</div>
+  if (diff === 0) return <div className="mt-0.5 h-4 text-[12px] font-semibold text-gray-dark">kechagidek</div>
   const up = diff > 0
   const Icon = up ? ArrowUpRight : ArrowDownRight
   return (
-    <div className={cn('mt-0.5 flex h-4 items-center gap-0.5 text-[11px] font-bold', up ? 'text-success' : 'text-gray-dark')}>
+    <div className={cn('mt-0.5 flex h-4 items-center gap-0.5 text-[12px] font-bold', up ? 'text-success' : 'text-gray-dark')}>
       <Icon size={13} />
       {Math.abs(diff)} <span className="font-semibold text-gray-dark">kechagidan {up ? "ko'p" : 'kam'}</span>
     </div>

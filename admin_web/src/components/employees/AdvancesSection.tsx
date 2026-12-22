@@ -7,11 +7,13 @@ import { type Employee } from '@/lib/employees'
 import { useEmployeeAdvances } from '@/hooks/useEmployeeAdvances'
 import { formatDateUz, UZ_MONTHS_FULL } from '@/lib/date-utils'
 import { Spinner } from '@/components/ui/Spinner'
+import { DateField } from '@/components/ui/PeriodPicker'
 import { useEscapeClose } from '@/hooks/useEscapeClose'
+import { groupDigits } from '@/lib/units'
 
 function formatMoney(value: number): string {
   const sign = value < 0 ? '-' : ''
-  return `${sign}${Math.round(Math.abs(value)).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${sign}${groupDigits(Math.abs(value))} so'm`
 }
 
 function currentYearMonth(): string {
@@ -68,12 +70,12 @@ export function AdvancesSection({ employee }: { employee: Employee }) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-ink">{formatMoney(a.amount)}</span>
-                  <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[10px] font-bold text-brand-primary">
+                  <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[11.5px] font-bold text-brand-primary">
                     {monthLabel(a.yearMonth)}
                   </span>
                 </div>
                 {a.note && <p className="mt-1 text-xs text-gray-dark">{a.note}</p>}
-                <p className="mt-1 text-[11px] text-gray-dark">{formatDateUz(a.createdAt)}</p>
+                <p className="mt-1 text-[12px] text-gray-dark">{formatDateUz(a.createdAt)}</p>
               </div>
               <button
                 title="O'chirish"
@@ -153,13 +155,7 @@ function GiveAdvanceDialog({ employeeId, onClose }: { employeeId: string; onClos
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-semibold text-ink">Qaysi oy hisobidan</label>
-            <input
-              type="month"
-              required
-              value={yearMonth}
-              onChange={(e) => setYearMonth(e.target.value)}
-              className="w-full rounded-xl border border-border bg-bg px-4 py-2.5 text-sm outline-none focus:border-brand-primary"
-            />
+            <DateField pick="month" label="Qaysi oy hisobidan" value={yearMonth} onChange={setYearMonth} allowFuture className="w-full bg-bg" />
             <p className="mt-1 text-xs text-gray-dark">Shu oy uchun hisoblangan maoshdan ayiriladi</p>
           </div>
           <div>

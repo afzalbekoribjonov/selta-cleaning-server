@@ -140,7 +140,7 @@ export function WorkRatesCard({ products }: { products: Product[] }) {
           </p>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border">
-            <div className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)] gap-3 bg-bg px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-dark md:grid">
+            <div className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)] gap-3 bg-bg px-4 py-2 text-[12px] font-bold uppercase tracking-wide text-gray-dark md:grid">
               <span>Mahsulot</span>
               <span>Yuvish</span>
               <span>Qadoqlash</span>
@@ -164,7 +164,7 @@ export function WorkRatesCard({ products }: { products: Product[] }) {
                       {dirty && <span className="h-2 w-2 shrink-0 rounded-full bg-brand-primary" title="O'zgartirildi" />}
                       <div className="min-w-0">
                         <div className="font-bold text-ink [overflow-wrap:anywhere]">{p.name}</div>
-                        <div className="text-[11px] font-semibold text-gray-dark">
+                        <div className="text-[12px] font-semibold text-gray-dark">
                           {PRODUCT_CATEGORY_CONFIG[p.category]?.label ?? p.category} · 1 {unit} uchun
                         </div>
                       </div>
@@ -179,7 +179,7 @@ export function WorkRatesCard({ products }: { products: Product[] }) {
                           <span className="whitespace-nowrap">
                             10 {unit}: <b className="text-ink">{formatMoney(10 * ((typeof wash === 'number' ? wash : 0) + (typeof pack === 'number' ? pack : 0)))}</b>
                           </span>
-                          <span className="block text-[11px]">
+                          <span className="block text-[12px]">
                             <span className="whitespace-nowrap">yuvish {typeof wash === 'number' ? groupDigits(10 * wash) : '—'}</span>
                             {' · '}
                             <span className={cn('whitespace-nowrap', typeof pack !== 'number' && 'font-semibold text-warning')}>
@@ -265,7 +265,7 @@ function RateInput({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block text-[11px] font-bold text-gray-dark md:hidden">{label}</span>
+      <span className="mb-1 block text-[12px] font-bold text-gray-dark md:hidden">{label}</span>
       <span
         className={cn(
           'flex h-10 min-w-0 items-center rounded-xl border bg-bg transition-colors focus-within:border-brand-primary focus-within:bg-surface',
@@ -281,7 +281,7 @@ function RateInput({
           aria-label={`${label} narxi, so'm / ${unit}`}
           className="w-full min-w-0 bg-transparent px-3 text-sm font-bold text-ink outline-none placeholder:font-medium placeholder:text-gray"
         />
-        <span className="shrink-0 whitespace-nowrap pr-3 text-[11px] font-semibold text-gray-dark">so'm/{unit}</span>
+        <span className="shrink-0 whitespace-nowrap pr-3 text-[12px] font-semibold text-gray-dark">so'm/{unit}</span>
       </span>
     </label>
   )

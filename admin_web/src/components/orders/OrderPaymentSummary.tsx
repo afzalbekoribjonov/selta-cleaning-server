@@ -48,7 +48,7 @@ export function OrderPaymentSummary({ order, items, itemsLoading }: { order: Ord
             {formatMoney(order.totalPrice)}
           </div>
         </div>
-        <span className={cn('mb-1 rounded-full px-2.5 py-1 text-[11px] font-bold', state.tone)}>{state.label}</span>
+        <span className={cn('mb-1 rounded-full px-2.5 py-1 text-[12px] font-bold', state.tone)}>{state.label}</span>
       </div>
       {order.zeroPriceItemCount > 0 && (
         <p className="border-t border-border bg-danger-bg/40 px-4 py-2 text-xs font-semibold text-danger">
@@ -66,7 +66,7 @@ export function OrderPaymentSummary({ order, items, itemsLoading }: { order: Ord
             <div key={l.label} className="flex items-baseline justify-between gap-3 px-4 py-2">
               <dt className="min-w-0">
                 <span className="text-[13px] font-semibold text-ink">{l.label}</span>
-                {l.hint && <span className="block text-[11px] text-gray-dark">{l.hint}</span>}
+                {l.hint && <span className="block text-[12px] text-gray-dark">{l.hint}</span>}
               </dt>
               <dd className={cn('shrink-0 whitespace-nowrap text-sm font-extrabold tabular-nums', l.tone ?? 'text-ink')}>
                 {l.sign}

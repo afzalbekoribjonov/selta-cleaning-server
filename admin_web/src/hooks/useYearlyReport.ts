@@ -4,6 +4,8 @@ import { db } from '@/lib/firebase'
 import { businessMonthRange } from '@/lib/business-time'
 import { UZ_MONTHS_FULL } from '@/lib/date-utils'
 import { fetchMonthTotals, type Expense } from '@/lib/expenses'
+import { fetchWorkPeriod } from '@/lib/work-period'
+import { monthRange, todayKey } from '@/lib/uz-dates'
 
 export interface MonthReport {
   year: number
@@ -67,9 +69,32 @@ export function useYearlyReport(year: number, recurring: Expense[] | null) {
         payrollSnap.docs.forEach((d) => {
           const data = d.data()
           const ym = data.yearMonth as string
-          payrollByMonth[ym] = (payrollByMonth[ym] ?? 0) + (data.amount ?? 0)
+          // Xarajat — to'liq hisoblangan maosh. `amount` avans ayirilgani:
+          // avans ham kompaniya puli, chiqimlarga esa alohida yozilmaydi.
+          const gross = (data.breakdown as { grossAmount?: number } | undefined)?.grossAmount
+          payrollByMonth[ym] = (payrollByMonth[ym] ?? 0) + (typeof gross === 'number' ? gross : (data.amount ?? 0))
           computedMonths.add(ym)
         })
+
+        // Maosh yozuvi "Maosh" sahifasi ochilganda paydo bo'ladi. Ochilmagan
+        // oy va har kuni o'zgaradigan joriy oy shu yerning o'zida hisoblanadi,
+        // aks holda foyda maoshsiz — oshirib — ko'rsatilardi.
+        const thisMonth = todayKey().slice(0, 7)
+        const missing = revenueByMonth
+          .map((r, month) => ({ ym: `${year}-${String(month + 1).padStart(2, '0')}`, orders: r.orderCount }))
+          .filter(({ ym, orders }) => ym <= thisMonth && (ym === thisMonth || (orders > 0 && !computedMonths.has(ym))))
+        for (const { ym } of missing) {
+          if (cancelled) return
+          try {
+            const period = await fetchWorkPeriod(monthRange(ym))
+            payrollByMonth[ym] = period.employees.reduce((s, e) => s + (e.pay ? e.pay.variable + e.pay.base : 0), 0)
+            computedMonths.add(ym)
+          } catch (err) {
+            // Bitta oy hisoblanmasa hisobot baribir chiqadi, kartada izoh qoladi.
+            // eslint-disable-next-line no-console
+            console.error(`Maosh hisoblanmadi (${ym}):`, err)
+          }
+        }
 
         const result: MonthReport[] = Array.from({ length: 12 }, (_, month) => {
           const ym = `${year}-${String(month + 1).padStart(2, '0')}`

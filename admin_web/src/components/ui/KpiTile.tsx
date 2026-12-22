@@ -42,11 +42,11 @@ export function KpiTile({
       {sub && (
         <div
           className={cn(
-            'mt-0.5 text-[11px] font-semibold leading-snug sm:text-xs',
+            'mt-0.5 text-[12px] font-semibold leading-snug sm:text-xs',
             subTone === 'danger' ? 'text-danger' : subTone === 'warning' ? 'text-warning' : 'text-gray-dark',
           )}
         >
-          {sub}
+          {typeof sub === 'string' ? sub.replaceAll(" so'm", "\u00a0so'm") : sub}
         </div>
       )}
     </div>

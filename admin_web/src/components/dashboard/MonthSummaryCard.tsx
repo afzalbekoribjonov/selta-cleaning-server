@@ -83,7 +83,7 @@ export function MonthSummaryCard({ className }: { className?: string }) {
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-xs font-bold text-ink">Chiqim turlari</span>
-                <Link to="/expenses" className="flex items-center gap-0.5 text-[11px] font-bold text-brand-primary hover:underline">
+                <Link to="/expenses" className="flex items-center gap-0.5 text-[12px] font-bold text-brand-primary hover:underline">
                   Barchasi <ArrowRight size={12} />
                 </Link>
               </div>
@@ -139,7 +139,7 @@ function Row({
           {value}
         </span>
       </div>
-      <div className="truncate text-[11px] text-gray-dark" title={hint}>
+      <div className="truncate text-[12px] text-gray-dark" title={hint}>
         {hint}
       </div>
     </div>

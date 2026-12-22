@@ -103,7 +103,49 @@ export function rangePresets(today = todayKey()): RangePreset[] {
     { key: 'lastWeek', label: "O'tgan hafta", range: { from: addDays(monday, -7), to: addDays(monday, -1) } },
     { key: 'month', label: 'Shu oy', range: monthRange(thisMonth, today) },
     { key: 'lastMonth', label: "O'tgan oy", range: monthRange(shiftMonth(thisMonth, -1), today) },
+    { key: 'last7', label: 'Oxirgi 7 kun', range: { from: addDays(today, -6), to: today } },
+    { key: 'last30', label: 'Oxirgi 30 kun', range: { from: addDays(today, -29), to: today } },
   ]
+}
+
+/** "2026-12-21" -> "21-dekabr, Yakshanba" (yil — boshqa yilda). */
+export function dayTitle(key: string, today = todayKey()): string {
+  const [y, m, d] = key.split('-').map(Number)
+  const base = `${d}-${UZ_MONTHS_FULL[m - 1].toLowerCase()}`
+  return `${base}${String(y) !== today.slice(0, 4) ? ` ${y}` : ''}, ${UZ_WEEKDAYS[weekdayIndex(key)]}`
+}
+
+/**
+ * Davrning odamga tushunarli nomi: "Bugun", "Kecha", "Shu hafta",
+ * "Dekabr 2026", aks holda sana matni.
+ */
+export function periodName(r: DateRange, today = todayKey()): string {
+  if (r.from === r.to) {
+    if (r.to === today) return 'Bugun'
+    if (r.to === addDays(today, -1)) return 'Kecha'
+    return dayTitle(r.to, today)
+  }
+  const preset = rangePresets(today).find((p) => sameRange(p.range, r) && p.key !== 'month' && p.key !== 'lastMonth')
+  if (preset) return preset.label
+  return formatRange(r, today)
+}
+
+/**
+ * Davrni oldinga/orqaga surish: kun -> kun, butun oy -> oy, oraliq -> o'z
+ * uzunligicha. Kelajakka o'tmaydi (null).
+ */
+export function shiftPeriod(r: DateRange, dir: -1 | 1, today = todayKey()): DateRange | null {
+  const month = monthOf(r, today)
+  let next: DateRange
+  if (month) {
+    next = monthRange(shiftMonth(month, dir), today)
+  } else {
+    const len = daysInRange(r)
+    next = { from: addDays(r.from, dir * len), to: addDays(r.to, dir * len) }
+  }
+  if (next.from > today) return null
+  if (next.to > today) next = { from: next.from, to: today }
+  return next
 }
 
 export function sameRange(a: DateRange, b: DateRange): boolean {

@@ -3,12 +3,12 @@ import { ChevronLeft, ChevronRight, ClipboardList, TrendingUp, TrendingDown, Wal
 import { useRecurringExpenses } from '@/hooks/useExpenses'
 import { useYearlyReport, type MonthReport } from '@/hooks/useYearlyReport'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
+import { FitMoney } from '@/components/overview/bits'
 import { Spinner } from '@/components/ui/Spinner'
-import { formatMoney as formatMoneyAbs, formatMoneyShort } from '@/lib/units'
+import { formatMoneyShort } from '@/lib/units'
+import { todayKey } from '@/lib/uz-dates'
 
-function formatMoney(value: number): string {
-  return `${value < 0 ? '−' : ''}${formatMoneyAbs(Math.abs(value))}`
-}
+const hasActivity = (m: MonthReport) => m.orderCount > 0 || m.expenses > 0 || m.payroll > 0
 
 /** Kartalarda: "1,7 mln" / "85 ming" (avval inglizcha "1.7M"/"85k" edi). */
 function formatCompact(value: number): string {
@@ -16,13 +16,19 @@ function formatCompact(value: number): string {
 }
 
 export default function MonthlyReportPage() {
-  const [year, setYear] = useState(new Date().getFullYear())
+  // Biznes sanasi (Toshkent) bo'yicha — brauzer soat mintaqasidan mustaqil.
+  const today = todayKey()
+  const thisYear = Number(today.slice(0, 4))
+  const [year, setYear] = useState(thisYear)
   const { recurring } = useRecurringExpenses()
   const { months, loading, error } = useYearlyReport(year, recurring)
 
-  const now = new Date()
-  const isCurrentYear = year === now.getFullYear()
-  const currentMonth = isCurrentYear ? now.getMonth() : -1
+  const isCurrentYear = year === thisYear
+  const currentMonth = isCurrentYear ? Number(today.slice(5, 7)) - 1 : -1
+  // Yangi oy birinchi; kelmagan oylar ko'rsatilmaydi, bo'sh oylar bitta qatorga yig'iladi.
+  const past = (months ?? []).filter((m) => !(isCurrentYear && m.month > currentMonth))
+  const shown = past.filter((m) => hasActivity(m) || m.month === currentMonth).reverse()
+  const empty = past.filter((m) => !hasActivity(m) && m.month !== currentMonth)
 
   const yearTotals = months?.reduce(
     (acc, m) => ({
@@ -58,7 +64,7 @@ export default function MonthlyReportPage() {
           <span className="min-w-[64px] text-center font-heading text-lg font-extrabold text-ink">{year}</span>
           <button
             onClick={() => setYear((y) => y + 1)}
-            disabled={year >= now.getFullYear()}
+            disabled={year >= thisYear}
             className="rounded-lg p-1.5 text-gray-dark hover:bg-bg hover:text-ink disabled:opacity-30"
             aria-label="Keyingi yil"
           >
@@ -95,10 +101,19 @@ export default function MonthlyReportPage() {
       {loading && <Spinner className="p-16" />}
 
       {!loading && months && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-          {months.map((m, i) => (
-            <MonthCard key={m.month} report={m} delay={i * 0.04} isCurrent={m.month === currentMonth} isFuture={isCurrentYear && m.month > currentMonth} />
-          ))}
+        <div className="space-y-4">
+          {shown.length > 0 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+              {shown.map((m, i) => (
+                <MonthCard key={m.month} report={m} delay={i * 0.04} isCurrent={m.month === currentMonth} />
+              ))}
+            </div>
+          )}
+          {empty.length > 0 && (
+            <p className="rounded-2xl border border-dashed border-border bg-surface/60 px-4 py-3 text-sm text-gray-dark">
+              Ma'lumot yo'q: {empty.map((m) => m.label).join(', ')}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -110,21 +125,21 @@ function HeroStat({ label, value, loading, money, highlight }: { label: string; 
     <div>
       <div className="text-xs font-semibold text-white/70">{label}</div>
       <div className={`mt-1 font-heading text-lg font-extrabold [overflow-wrap:anywhere] sm:text-2xl ${highlight ? (value >= 0 ? 'text-brand-accent' : 'text-red-300') : 'text-white'}`}>
-        {loading ? '—' : <AnimatedNumber value={value} format={money ? formatMoney : (n) => String(n)} />}
+        {loading ? '—' : money ? <FitMoney value={value} max={26} /> : <AnimatedNumber value={value} />}
       </div>
     </div>
   )
 }
 
-function MonthCard({ report, delay, isCurrent, isFuture }: { report: MonthReport; delay: number; isCurrent: boolean; isFuture: boolean }) {
+function MonthCard({ report, delay, isCurrent }: { report: MonthReport; delay: number; isCurrent: boolean }) {
   const profitable = report.profit >= 0
-  const hasActivity = report.orderCount > 0 || report.expenses > 0 || report.payroll > 0
+  const active = hasActivity(report)
 
   return (
     <div
       className={`month-card-anim rounded-2xl border bg-surface p-4 shadow-sm sm:p-5 transition-shadow hover:shadow-md ${
         isCurrent ? 'border-brand-primary ring-2 ring-brand-primary/20' : 'border-border'
-      } ${isFuture ? 'opacity-50' : ''}`}
+      }`}
       style={{ animationDelay: `${delay}s` }}
     >
       <div className="mb-3 flex items-center justify-between">
@@ -132,28 +147,28 @@ function MonthCard({ report, delay, isCurrent, isFuture }: { report: MonthReport
           <CalendarRange size={16} className={isCurrent ? 'text-brand-primary' : 'text-gray'} />
           <h3 className="font-heading font-bold text-ink">{report.label}</h3>
         </div>
-        {isCurrent && <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[10px] font-bold text-brand-primary">Joriy oy</span>}
+        {isCurrent && <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[11.5px] font-bold text-brand-primary">Joriy oy</span>}
       </div>
 
-      {isFuture || !hasActivity ? (
-        <p className="py-4 text-center text-xs text-gray-dark">{isFuture ? 'Hali kelmagan' : "Ma'lumot yo'q"}</p>
+      {!active ? (
+        <p className="py-4 text-center text-sm text-gray-dark">Bu oy hali yozuv yo'q</p>
       ) : (
         <div className="space-y-2.5">
           <Row icon={ClipboardList} label="Buyurtmalar" value={<AnimatedNumber value={report.orderCount} />} />
           <Row icon={TrendingUp} label="Buyurtmalar summasi" value={<AnimatedNumber value={report.revenue} format={formatCompact} />} tone="success" />
           <Row icon={Wallet} label="Chiqim (maosh + boshqa)" value={<AnimatedNumber value={report.payroll + report.expenses} format={formatCompact} />} tone="danger" />
           <div className="mt-1 flex items-center justify-between border-t border-border pt-2.5">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-ink">
+            <span className="flex items-center gap-1.5 text-sm font-bold text-ink">
               {profitable ? <TrendingUp size={13} className="text-success" /> : <TrendingDown size={13} className="text-danger" />}
               Foyda
             </span>
-            <span className={`text-sm font-extrabold ${profitable ? 'text-success' : 'text-danger'}`}>
+            <span className={`font-heading text-lg font-bold ${profitable ? 'text-success' : 'text-danger'}`}>
               {profitable ? '+' : ''}
               <AnimatedNumber value={report.profit} format={formatCompact} />
             </span>
           </div>
           {!report.payrollComputed && (
-            <p className="pt-1 text-[10px] text-gray-dark">* Maosh bu oy uchun hali hisoblanmagan</p>
+            <p className="pt-1 text-[12.5px] text-gray-dark">* Maosh hisoblanmadi — foyda maoshsiz ko'rsatilgan</p>
           )}
         </div>
       )}
@@ -174,12 +189,12 @@ function Row({
 }) {
   const toneClass = tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : 'text-ink'
   return (
-    <div className="flex items-center justify-between text-xs">
+    <div className="flex items-center justify-between text-[13.5px]">
       <span className="flex items-center gap-1.5 text-gray-dark">
         <Icon size={13} />
         {label}
       </span>
-      <span className={`font-bold ${toneClass}`}>{value}</span>
+      <span className={`font-heading text-[15px] font-semibold ${toneClass}`}>{value}</span>
     </div>
   )
 }

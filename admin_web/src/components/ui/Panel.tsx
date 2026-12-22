@@ -106,7 +106,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             'shrink-0 whitespace-nowrap rounded-lg font-bold transition-colors',
-            size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-2.5 py-1 text-[11px]',
+            size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-2.5 py-1 text-[12px]',
             value === o.value ? 'bg-surface text-brand-primary shadow-sm' : 'text-gray-dark hover:text-ink',
           )}
         >

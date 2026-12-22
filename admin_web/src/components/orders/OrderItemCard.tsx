@@ -90,19 +90,19 @@ export function OrderItemCard({
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {statusInfo && (
-          <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ color: statusInfo.color, backgroundColor: statusInfo.bg }}>
+          <span className="rounded-full px-2 py-0.5 text-[12px] font-bold" style={{ color: statusInfo.color, backgroundColor: statusInfo.bg }}>
             {statusInfo.label}
           </span>
         )}
         {tariffInfo && (
-          <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ color: tariffInfo.color, backgroundColor: tariffInfo.bg }}>
+          <span className="rounded-full px-2 py-0.5 text-[12px] font-bold" style={{ color: tariffInfo.color, backgroundColor: tariffInfo.bg }}>
             {tariffInfo.label}
           </span>
         )}
         {item.dueDate && !done && (
           <span
             className={cn(
-              'flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold',
+              'flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold',
               overdue ? 'bg-danger-bg text-danger' : 'bg-bg text-gray-dark',
             )}
           >
@@ -111,12 +111,12 @@ export function OrderItemCard({
           </span>
         )}
         {item.returnCount > 0 && (
-          <span className="rounded-full bg-danger-bg px-2 py-0.5 text-[11px] font-bold text-danger">
+          <span className="rounded-full bg-danger-bg px-2 py-0.5 text-[12px] font-bold text-danger">
             {item.returnCount === 1 ? 'Qayta yuvishga qaytgan' : `${item.returnCount} marta qayta yuvishga qaytgan`}
           </span>
         )}
         {warehouseDays !== null && (
-          <span className="rounded-full bg-[#fdf0e6] px-2 py-0.5 text-[11px] font-bold text-[#dd6b20]">
+          <span className="rounded-full bg-[#fdf0e6] px-2 py-0.5 text-[12px] font-bold text-[#dd6b20]">
             Omborda · {warehouseDays} kun
           </span>
         )}
@@ -169,7 +169,7 @@ export function OrderItemCard({
               >
                 <div
                   className={cn(
-                    'text-[10.5px] font-bold uppercase tracking-wide',
+                    'text-[11.5px] font-bold uppercase tracking-wide',
                     !reached ? 'text-gray' : s.key === 'rewashed' ? 'text-warning' : 'text-success',
                   )}
                 >
@@ -177,15 +177,15 @@ export function OrderItemCard({
                 </div>
                 {reached ? (
                   <>
-                    <div className="text-[11.5px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
+                    <div className="text-[12.5px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
                       {s.key === 'delivered' && item.deliveredByName && !employees[s.by ?? '']
                         ? item.deliveredByName
                         : actorName(employees, s.by ?? '', s.role)}
                     </div>
-                    <div className="text-[10.5px] tabular-nums text-gray-dark">{formatDateTimeUz(s.at!)}</div>
+                    <div className="text-[11.5px] tabular-nums text-gray-dark">{formatDateTimeUz(s.at!)}</div>
                   </>
                 ) : (
-                  <div className="text-[11.5px] text-gray">—</div>
+                  <div className="text-[12.5px] text-gray">—</div>
                 )}
               </li>
             )
@@ -210,7 +210,7 @@ export function OrderItemCard({
             <div className="mt-2">
               <ItemTimeline events={history} employees={employees} orderNumber={orderNumber} />
               {historyIsDerived && (
-                <p className="mt-2 text-[11px] text-gray">
+                <p className="mt-2 text-[12px] text-gray">
                   Bu mahsulot batafsil tarix yozilishidan oldin qo'shilgan — faqat asosiy bosqichlar ko'rsatildi.
                 </p>
               )}

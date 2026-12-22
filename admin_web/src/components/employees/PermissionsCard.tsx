@@ -39,7 +39,7 @@ export function PermissionsCard({ employee }: { employee: Employee }) {
           enabled.map((d) => {
             const Icon = d.icon
             return (
-              <span key={d.key} className="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 px-2.5 py-1 text-[11px] font-bold text-brand-primary">
+              <span key={d.key} className="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 px-2.5 py-1 text-[12px] font-bold text-brand-primary">
                 <Icon size={12} />
                 {d.short}
               </span>

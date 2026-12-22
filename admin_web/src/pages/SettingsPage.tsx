@@ -415,7 +415,7 @@ function NumberField({
 }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-semibold text-gray-dark">{label}</span>
+      <span className="text-[12px] font-semibold text-gray-dark">{label}</span>
       <input
         type="number"
         min={1}
@@ -446,7 +446,7 @@ function StagePreview({ setting }: { setting: TariffSetting }) {
           <div key={s.label} style={{ flexGrow: s.days, backgroundColor: s.color }} />
         ))}
       </div>
-      <p className="mt-1.5 text-[11px] text-gray-dark">
+      <p className="mt-1.5 text-[12px] text-gray-dark">
         {stages.map((s) => `${s.days} kun ${s.label}`).join(' · ')}
       </p>
     </div>

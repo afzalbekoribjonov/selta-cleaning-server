@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, query, where, type Timestamp } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, onSnapshot, query, where, type Timestamp } from 'firebase/firestore'
 import { db } from './firebase'
 
 export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5, 6]
@@ -83,6 +83,22 @@ function toAttendanceRecord(id: string, data: Record<string, unknown>): Attendan
 export function subscribeAttendanceRecords(startDate: string, endDate: string, callback: (records: AttendanceRecord[]) => void) {
   const q = query(collection(db, 'attendanceRecords'), where('date', '>=', startDate), where('date', '<=', endDate))
   return onSnapshot(q, (snap) => callback(snap.docs.map((d) => toAttendanceRecord(d.id, d.data()))))
+}
+
+/** Bir martalik o'qish (Selta Agent savollari uchun) — obunasiz. */
+export async function fetchAttendanceRecords(startDate: string, endDate: string): Promise<AttendanceRecord[]> {
+  const q = query(collection(db, 'attendanceRecords'), where('date', '>=', startDate), where('date', '<=', endDate))
+  const snap = await getDocs(q)
+  return snap.docs.map((d) => toAttendanceRecord(d.id, d.data()))
+}
+
+export async function fetchAttendanceConfig(): Promise<Pick<AttendanceConfig, 'enabled' | 'workDays' | 'arrivalTime'>> {
+  const data = (await getDoc(doc(db, 'settings', 'attendance'))).data()
+  return {
+    enabled: data?.enabled === true,
+    workDays: Array.isArray(data?.workDays) ? data.workDays : DEFAULT_WORK_DAYS,
+    arrivalTime: data?.arrivalTime ?? DEFAULT_ATTENDANCE_CONFIG.arrivalTime,
+  }
 }
 
 export interface AttendanceIssue {

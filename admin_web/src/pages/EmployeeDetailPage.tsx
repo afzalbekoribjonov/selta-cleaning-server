@@ -43,9 +43,10 @@ import { WarningsSection } from '@/components/employees/WarningsSection'
 import { SpecializationsSection } from '@/components/employees/SpecializationsSection'
 import { PermissionsCard } from '@/components/employees/PermissionsCard'
 import { DeliverySelfAddedSection } from '@/components/employees/DeliverySelfAddedSection'
+import { groupDigits } from '@/lib/units'
 
 function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${groupDigits(value)} so'm`
 }
 
 export default function EmployeeDetailPage() {
@@ -242,7 +243,7 @@ export default function EmployeeDetailPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 [&>*]:min-w-0">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*]:min-w-0 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
         <StatCard icon={ClipboardList} label="Jami buyurtmalar" numericValue={orders?.length ?? 0} tone="primary" />
         <StatCard
           icon={CalendarCheck}
@@ -334,7 +335,7 @@ export default function EmployeeDetailPage() {
                       <div className="rounded-xl border border-border bg-surface px-3.5 py-2.5 shadow-lg">
                         <div className="text-xs font-bold text-ink">{row.label}</div>
                         <div className="mt-0.5 text-sm font-extrabold text-brand-primary">{row.count} ta buyurtma</div>
-                        <div className="text-[11px] text-gray-dark">{formatMoney(row.revenue)}</div>
+                        <div className="text-[12px] text-gray-dark">{formatMoney(row.revenue)}</div>
                       </div>
                     )
                   }}
@@ -372,7 +373,7 @@ export default function EmployeeDetailPage() {
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-2xl font-extrabold text-ink">{activityThisMonth.activeDays}</span>
-                <span className="text-[11px] text-gray-dark">/ {activityThisMonth.totalDays} kun</span>
+                <span className="text-[12px] text-gray-dark">/ {activityThisMonth.totalDays} kun</span>
               </div>
             </div>
           )}

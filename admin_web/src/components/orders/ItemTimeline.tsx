@@ -100,7 +100,7 @@ export function ItemEventRow({
       <div className="min-w-0 flex-1 pt-0.5">
         <div className="text-[13px] font-bold leading-snug text-ink">
           {showItem && (
-            <span className="mr-1.5 rounded bg-brand-primary/10 px-1.5 py-px text-[11px] font-extrabold text-brand-primary">
+            <span className="mr-1.5 rounded bg-brand-primary/10 px-1.5 py-px text-[12px] font-extrabold text-brand-primary">
               {orderNumber}/{e.itemNumber ?? '?'}
             </span>
           )}
@@ -141,13 +141,13 @@ export function ItemEventRow({
           <p className="mt-0.5 text-xs font-semibold text-success">Olingan summa: {formatMoney(e.amount)}</p>
         )}
 
-        <p className="mt-0.5 text-[11px] text-gray-dark">
+        <p className="mt-0.5 text-[12px] text-gray-dark">
           {who}
           {role && who !== role && <span className="text-gray"> · {role}</span>}
           {e.at && <> · {formatDateTimeUz(e.at)}</>}
         </p>
         {e.recordedBy && e.recordedBy !== e.by && (
-          <p className="mt-0.5 text-[11px] font-semibold text-brand-primary">
+          <p className="mt-0.5 text-[12px] font-semibold text-brand-primary">
             Nazoratchi qayd etdi: {employees[e.recordedBy] ?? 'Nazoratchi'}
           </p>
         )}

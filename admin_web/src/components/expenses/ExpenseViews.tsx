@@ -7,7 +7,7 @@ import { UZ_WEEKDAYS, addDays, daysInRange, lastDayOfMonth, monthLabel, todayKey
 
 const WEEKDAYS_SHORT = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya']
 
-const axisMoney = (v: number) => (v >= 1_000_000 ? `${Math.round(v / 100_000) / 10}M` : v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))
+const axisMoney = (v: number) => formatMoneyShort(v)
 
 function ChartTooltip({ title, value }: { title: string; value: number }) {
   return (
@@ -32,11 +32,11 @@ export function MonthsChart({
 }) {
   const data = months.map((ym) => ({ ym, label: UZ_MONTHS_SHORT[Number(ym.slice(5)) - 1], total: totals?.[ym] ?? 0 }))
   return (
-    <ResponsiveContainer width="100%" height={200}>
+    <ResponsiveContainer width="100%" height={260}>
       <BarChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%">
         <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
-        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: 'var(--color-gray-dark)', fontSize: 11 }} interval={0} />
-        <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--color-gray-dark)', fontSize: 11 }} width={38} tickFormatter={axisMoney} />
+        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: 'var(--color-gray-dark)', fontSize: 12 }} interval="preserveEnd" minTickGap={4} />
+        <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--color-gray-dark)', fontSize: 12 }} width={62} tickFormatter={axisMoney} />
         <Tooltip
           cursor={{ fill: 'var(--color-bg)' }}
           content={({ active, payload }) => {
@@ -82,7 +82,7 @@ export function DailyChart({
       <BarChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%">
         <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: 'var(--color-gray-dark)', fontSize: 11 }} minTickGap={6} />
-        <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--color-gray-dark)', fontSize: 11 }} width={38} tickFormatter={axisMoney} />
+        <YAxis axisLine={false} tickLine={false} tick={{ fill: 'var(--color-gray-dark)', fontSize: 12 }} width={62} tickFormatter={axisMoney} />
         <Tooltip
           cursor={{ fill: 'var(--color-bg)' }}
           content={({ active, payload }) => {
@@ -148,7 +148,7 @@ export function ExpenseCalendar({
             </div>
             <div className="grid grid-cols-7 gap-1 text-center">
               {WEEKDAYS_SHORT.map((w, i) => (
-                <div key={w} className={cn('pb-1 text-[10px] font-bold uppercase text-gray-dark', i >= 5 && 'text-danger/70')}>
+                <div key={w} className={cn('pb-1 text-[11.5px] font-bold uppercase text-gray-dark', i >= 5 && 'text-danger/70')}>
                   {w}
                 </div>
               ))}
@@ -169,7 +169,7 @@ export function ExpenseCalendar({
                     onClick={() => onSelect(key)}
                     title={value ? `${i + 1}-kun: ${formatMoney(value)}` : undefined}
                     className={cn(
-                      'flex h-12 min-w-0 flex-col items-center justify-center rounded-lg border text-[11px] transition-transform sm:h-14',
+                      'flex h-12 min-w-0 flex-col items-center justify-center rounded-lg border text-[12px] transition-transform sm:h-14',
                       outside ? 'border-transparent opacity-30' : 'border-border',
                       value > 0 && !outside && 'cursor-pointer hover:scale-[1.04]',
                       selected === key && 'ring-2 ring-ink ring-offset-1',
@@ -183,7 +183,7 @@ export function ExpenseCalendar({
                   >
                     <span className={cn('font-bold leading-none', strong ? 'text-white' : 'text-ink')}>{i + 1}</span>
                     {value > 0 && !outside && (
-                      <span className={cn('mt-1 max-w-full truncate px-0.5 text-[9.5px] font-extrabold leading-none sm:text-[10.5px]', strong ? 'text-white' : 'text-danger')}>
+                      <span className={cn('mt-1 max-w-full truncate px-0.5 text-[9.5px] font-extrabold leading-none sm:text-[11.5px]', strong ? 'text-white' : 'text-danger')}>
                         <span className="sm:hidden">{axisMoney(value).replace('.', ',')}</span>
                         <span className="hidden sm:inline">{formatMoneyShort(value)}</span>
                       </span>

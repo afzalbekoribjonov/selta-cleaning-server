@@ -18,6 +18,9 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth-context'
+import { openAgent } from '@/lib/agent/bus'
+import { AgentDock } from '@/components/agent/AgentDock'
+import { AgentMark } from '@/components/agent/AnswerView'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Boshqaruv paneli', icon: LayoutDashboard, end: true },
@@ -32,6 +35,8 @@ const NAV_ITEMS = [
   { to: '/attendance', label: 'Davomat nazorati', icon: CalendarCheck },
   { to: '/settings', label: 'Sozlamalar', icon: Settings },
 ]
+
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 /** Joriy bo'lim nomi — telefon sarlavhasida (ilova ichida ham qaysi sahifadaligi ko'rinsin). */
 function currentTitle(pathname: string): string {
@@ -107,10 +112,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             `hidden` emas, `clip`: u aylantirish konteyneri yaratmaydi,
             shuning uchun `sticky` sarlavhalar ishlayveradi. Haqiqiy keng
             mazmun (jadvallar) o'z `overflow-x-auto` idishida qoladi. */}
-        <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
+        {/* Pastki bo'shliq — o'ng pastdagi Selta Agent tugmasi oxirgi kartani yopmasin. */}
+        <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-24 lg:p-8 lg:pb-12">
           {children}
         </main>
       </div>
+
+      <AgentDock />
     </div>
   )
 }
@@ -136,7 +144,7 @@ function SidebarContent({ onNavigate, compact = false }: { onNavigate?: () => vo
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',
+                'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors lg:min-h-10 lg:py-2',
                 isActive ? 'bg-brand-primary text-white shadow-sm' : 'text-ink/70 hover:bg-bg hover:text-ink',
               )
             }
@@ -146,6 +154,23 @@ function SidebarContent({ onNavigate, compact = false }: { onNavigate?: () => vo
           </NavLink>
         ))}
       </nav>
+      <div className="px-3 pb-2">
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.()
+            openAgent()
+          }}
+          className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-bg/60 px-3 py-2 text-left transition-colors hover:border-brand-primary/30 hover:bg-brand-primary/[0.04]"
+        >
+          <AgentMark size={28} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-heading text-sm font-semibold text-ink">Selta Agent</span>
+            <span className="block truncate text-[12px] text-gray-dark">Raqamlar haqida so'rang</span>
+          </span>
+          <kbd className="hidden rounded-md border border-border bg-surface px-1.5 py-0.5 font-sans text-[11.5px] font-semibold text-gray-dark lg:inline">{IS_MAC ? '⌘ K' : 'Ctrl K'}</kbd>
+        </button>
+      </div>
       <div className="border-t border-border px-3 py-3">
         {user && <div className="truncate px-3 pb-2 text-xs text-gray-dark">{user.email}</div>}
         <button
@@ -156,7 +181,6 @@ function SidebarContent({ onNavigate, compact = false }: { onNavigate?: () => vo
           Chiqish
         </button>
       </div>
-      {!compact && <div className="px-6 pb-5 text-xs text-gray">© 2026 Selta Cleaning</div>}
     </>
   )
 }

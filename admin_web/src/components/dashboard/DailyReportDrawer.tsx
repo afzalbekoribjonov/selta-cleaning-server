@@ -14,6 +14,7 @@ import {
   type UnitTotal,
 } from '@/lib/daily-report'
 import { TARIFF_CONFIG, STATUS_CONFIG } from '@/lib/status-config'
+import { formatRange } from '@/lib/uz-dates'
 import { ReportTable, type ReportColumn } from './ReportTable'
 import { UnitTotals } from './UnitTotals'
 
@@ -147,7 +148,7 @@ export function DailyReportDrawer({
             <h2 className="font-heading text-lg font-extrabold text-ink">{title}</h2>
             <p className="mt-0.5 text-xs text-gray-dark">{subtitle}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-bg px-2.5 py-1 text-xs font-bold text-ink">{date}</span>
+              <span className="rounded-lg bg-bg px-2.5 py-1 text-xs font-bold text-ink">{formatRange({ from: date, to: date })}</span>
               <span className="text-xs font-semibold text-gray-dark">{shownCount} ta yozuv</span>
             </div>
             {totals.length > 0 && (
@@ -392,7 +393,7 @@ const intakeOrderColumns: ReportColumn<IntakeOrderRow>[] = [
       <span className="flex items-center gap-1.5">
         <OrderNo value={o.orderNumber} />
         {o.intakeMethod === 'walk_in' && (
-          <span className="rounded bg-info-bg px-1.5 py-0.5 text-[10px] font-bold text-info">O'zi keldi</span>
+          <span className="rounded bg-info-bg px-1.5 py-0.5 text-[11.5px] font-bold text-info">O'zi keldi</span>
         )}
       </span>
     ),

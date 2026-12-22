@@ -15,6 +15,8 @@ export interface ReportColumn<T> {
   label: string
   align?: 'left' | 'right'
   mobile?: MobileRole
+  /** Jadvalda ustun sifatida chiqmaydi (qiymati boshqa ustun ichida ko'rsatilgan). */
+  mobileOnly?: boolean
   render: (row: T) => ReactNode
 }
 
@@ -41,6 +43,7 @@ export function ReportTable<T>({
 }) {
   if (rows.length === 0) return <p className="py-12 text-center text-sm text-gray-dark">{empty}</p>
 
+  const tableCols = columns.filter((c) => !c.mobileOnly)
   const titleCols = columns.filter((c) => (c.mobile ?? 'meta') === 'title')
   const valueCols = columns.filter((c) => c.mobile === 'value')
   const subCols = columns.filter((c) => c.mobile === 'sub')
@@ -78,7 +81,7 @@ export function ReportTable<T>({
               )}
             </div>
             {metaCols.length > 0 && (
-              <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px]">
+              <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px]">
                 {metaCols.map((c) => (
                   <div key={c.key} className="flex gap-1">
                     <dt className="text-gray">{c.label}:</dt>
@@ -96,7 +99,7 @@ export function ReportTable<T>({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-gray">
-              {columns.map((c) => (
+              {tableCols.map((c) => (
                 <th
                   key={c.key}
                   className={`whitespace-nowrap px-3 py-2 font-bold ${c.align === 'right' ? 'text-right' : ''}`}
@@ -109,7 +112,7 @@ export function ReportTable<T>({
           <tbody>
             {rows.map((row) => (
               <tr key={rowKey(row)} className="border-b border-border last:border-0 hover:bg-bg/60">
-                {columns.map((c) => (
+                {tableCols.map((c) => (
                   <td key={c.key} className={`px-3 py-2.5 ${c.align === 'right' ? 'text-right' : ''}`}>
                     {c.render(row)}
                   </td>

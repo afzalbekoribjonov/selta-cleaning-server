@@ -138,7 +138,12 @@ workRouter.post("/adminWorkPeriod", withAuth, requireAdmin, async (req: AuthedRe
             amount: pay.total,
             breakdown: { grossAmount: pay.variable + pay.base, variable: pay.variable, baseAmount: pay.base, advancesTotal: pay.advances },
           };
-          if (!prev || prev.amount !== next.amount || prev.method !== next.method) runWrites.push({ ref, data: next });
+          // Avans maosh bilan teng o'ssa `amount` o'zgarmaydi — oylik hisobot
+          // o'qiydigan to'liq summa (grossAmount) ham solishtiriladi.
+          const prevGross = (prev?.breakdown as { grossAmount?: number } | undefined)?.grossAmount;
+          if (!prev || prev.amount !== next.amount || prev.method !== next.method || prevGross !== next.breakdown.grossAmount) {
+            runWrites.push({ ref, data: next });
+          }
         } else if (prev) {
           runWrites.push({ ref, data: null });
         }

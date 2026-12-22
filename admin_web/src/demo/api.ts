@@ -8,6 +8,7 @@ import { businessDateKey, businessDayStart } from '@/lib/business-time'
 import { DEMO_EMPLOYEES, DEMO_ONSITE_DONE, DEMO_STAMPS, employeeName } from './fixtures'
 import { demoStore, Timestamp } from './firestore'
 import { workPeriod } from './workPeriod'
+import { demoOverview, demoSetHandover } from './overview'
 
 export class ApiError extends Error {
   status: number
@@ -338,7 +339,9 @@ function listPayments(body: Data) {
       }
     })
   const outstanding = rows.filter((r) => r.kind === 'debt')
-  const scoped = body.scope === 'outstanding' ? outstanding : rows
+  const from = typeof body.from === 'string' ? body.from : '0000'
+  const to = typeof body.to === 'string' ? body.to : '9999'
+  const scoped = body.scope === 'outstanding' ? outstanding : rows.filter((r) => (r.dateKey as string) >= from && (r.dateKey as string) <= to)
   return {
     scope: body.scope,
     rows: scoped,
@@ -347,8 +350,8 @@ function listPayments(body: Data) {
       debtAmount: outstanding.reduce((s, r) => s + r.shortfall, 0),
       partialCount: 0,
       partialAmount: 0,
-      discountCount: rows.filter((r) => r.kind === 'discount').length,
-      discountAmount: rows.filter((r) => r.kind === 'discount').reduce((s, r) => s + r.shortfall, 0),
+      discountCount: scoped.filter((r) => r.kind === 'discount').length,
+      discountAmount: scoped.filter((r) => r.kind === 'discount').reduce((s, r) => s + r.shortfall, 0),
     },
   }
 }
@@ -400,7 +403,7 @@ const HANDLERS: Record<string, Handler> = {
       phone: e.phone,
       department: e.department,
       status: e.status,
-      salary: e.department === 'worker' ? { method: 'perSqm', params: { rate: 2500 } } : { method: 'fixed', params: { amount: 4500000 } },
+      salary: e.department === 'worker' ? { method: 'washing', params: { baseAmount: 2000000 } } : { method: 'fixed', params: { amount: 4500000 } },
       specializations: e.specializations,
       canPack: e.canPack,
       canCreateOrders: e.department === 'dispatcher',
@@ -424,6 +427,7 @@ const HANDLERS: Record<string, Handler> = {
     })),
   }),
   '/adminDailyReport': dailyReport,
+  '/adminOverview': demoOverview,
   '/adminWorkPeriod': workPeriod,
   '/adminSetProductWorkRates': (body) => {
     for (const [id, r] of Object.entries((body.rates ?? {}) as Record<string, Data>)) {
@@ -450,7 +454,7 @@ const HANDLERS: Record<string, Handler> = {
     const key = `${body.date}:${body.employeeId}`
     if (body.handedOver) handedOver.set(key, Number(body.amount) || 0)
     else handedOver.delete(key)
-    return { ok: true }
+    return demoSetHandover(body)
   },
   '/adminUpdateSalesSettings': (body) => {
     demoStore.set('settings/sales', { dailyOrderLimit: Number(body.dailyOrderLimit) })
@@ -474,6 +478,8 @@ const HANDLERS: Record<string, Handler> = {
 const LATENCY_MS = 250
 
 export async function apiPost<T>(path: string, body?: Record<string, unknown>): Promise<T> {
+  // Demo baza birinchi o'qishda to'ladi; ish muhrlari (DEMO_STAMPS) ham shunda yaratiladi.
+  demoStore.list('orders/')
   await new Promise((r) => setTimeout(r, LATENCY_MS))
   const handler = HANDLERS[path]
   if (!handler) {

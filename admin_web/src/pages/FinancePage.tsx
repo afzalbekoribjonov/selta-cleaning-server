@@ -6,7 +6,6 @@ import {
   Percent,
   Check,
   Search,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Banknote,
@@ -18,6 +17,9 @@ import { businessDateKey } from '@/lib/business-time'
 import { ApiError } from '@/lib/api'
 import { fetchPayments, settlePayment, type PaymentRow } from '@/lib/payments'
 import { useEscapeClose } from '@/hooks/useEscapeClose'
+import { formatRange } from '@/lib/uz-dates'
+import { DateField } from '@/components/ui/PeriodPicker'
+import { groupDigits } from '@/lib/units'
 
 type Tab = 'debt' | 'partial' | 'discount'
 
@@ -28,11 +30,31 @@ const TABS: { key: Tab; label: string; icon: typeof HandCoins }[] = [
 ]
 
 function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm`
+  return `${groupDigits(value)} so'm`
 }
 
-function formatDay(dateKey: string): string {
-  return dateKey
+function DayCell({ dateKey }: { dateKey: string }) {
+  return <span className="whitespace-nowrap">{formatRange({ from: dateKey, to: dateKey })}</span>
+}
+
+/** Kompyuterda telefon ism ostida (jadval siqilmasin), telefonda alohida qatorda. */
+function CustomerCell({ row }: { row: PaymentRow }) {
+  return (
+    <>
+      <span className="lg:font-semibold lg:text-ink">{row.customerName || "Noma'lum"}</span>
+      <span className="hidden whitespace-nowrap text-[13px] text-gray-dark lg:block">{row.phone}</span>
+    </>
+  )
+}
+
+/** To'langan / jami — ikki qatorda, summa o'rtasidan bo'linmaydi. */
+function PaidOfDue({ paid, due }: { paid: number; due: number }) {
+  return (
+    <span className="inline-flex flex-wrap gap-x-1 lg:flex-col lg:items-end">
+      <span className="whitespace-nowrap font-semibold text-ink">{formatMoney(paid)}</span>
+      <span className="whitespace-nowrap text-gray-dark">/ {formatMoney(due)}</span>
+    </span>
+  )
 }
 
 function shiftDateKey(dateKey: string, days: number): string {
@@ -63,7 +85,7 @@ function MethodCell({ cash, card }: { cash: number; card: number }) {
     )
   }
   return (
-    <span className="flex flex-col items-end gap-0.5 text-[11px] font-semibold text-gray-dark">
+    <span className="flex flex-col items-end gap-0.5 text-[12px] font-semibold text-gray-dark">
       <span className="whitespace-nowrap">Naqd {formatMoney(cash)}</span>
       <span className="whitespace-nowrap">Karta {formatMoney(card)}</span>
     </span>
@@ -130,8 +152,9 @@ export default function FinancePage() {
         <p className="mt-1 text-sm text-gray-dark">Yetkazishda to'liq to'lanmagan buyurtmalar</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
         <SummaryTile
+          className="col-span-2 sm:col-span-1"
           icon={HandCoins}
           tone="danger"
           label="Qarz"
@@ -169,7 +192,7 @@ export default function FinancePage() {
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-bold leading-tight transition-colors sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-xs ${
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1.5 text-center text-[12px] font-bold leading-tight transition-colors sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2 sm:text-xs ${
                   tab === t.key ? 'bg-brand-primary text-white' : 'text-ink/70'
                 }`}
               >
@@ -198,16 +221,7 @@ export default function FinancePage() {
                 >
                   <ChevronLeft size={18} />
                 </button>
-                <div className="relative min-w-0 flex-1">
-                  <CalendarDays size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray" />
-                  <input
-                    type="date"
-                    value={day}
-                    max={today}
-                    onChange={(e) => e.target.value && setDay(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-border bg-bg pl-9 pr-3 text-sm font-semibold text-ink outline-none focus:border-brand-primary sm:w-44"
-                  />
-                </div>
+                <DateField label="Kunni tanlash" value={day} onChange={setDay} className="flex-1 sm:w-44" />
                 <button
                   onClick={() => setDay(shiftDateKey(day, 1))}
                   disabled={day >= today}
@@ -262,7 +276,9 @@ function SummaryTile({
   amount,
   loading,
   hint,
+  className,
 }: {
+  className?: string
   icon: typeof HandCoins
   tone: keyof typeof TONES
   label: string
@@ -272,18 +288,18 @@ function SummaryTile({
   hint?: string
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+    <div className={`rounded-2xl border border-border bg-surface p-3.5 shadow-sm sm:p-4 ${className ?? ''}`}>
       <div className="flex items-center gap-2.5">
         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>
           <Icon size={17} />
         </div>
-        <span className="truncate text-sm font-bold text-ink">{label}</span>
+        <span className="min-w-0 text-sm font-bold leading-tight text-ink">{label}</span>
       </div>
       {loading ? (
         <div className="mt-3 h-8 w-24 animate-pulse rounded-lg bg-bg" />
       ) : (
         <>
-          <div className="mt-3 truncate font-heading text-xl font-extrabold text-ink">{formatMoney(amount)}</div>
+          <div className="mt-3 font-heading text-lg font-extrabold leading-tight text-ink [overflow-wrap:anywhere] sm:text-xl">{formatMoney(amount)}</div>
           <div className="mt-0.5 text-xs text-gray-dark">{hint ?? `${count} ta yozuv`}</div>
         </>
       )}
@@ -293,22 +309,22 @@ function SummaryTile({
 
 /** Ochiq yozuvlar (qarz / qisman) — "To'landi" tugmasi bilan. */
 const outstandingColumns: ReportColumn<PaymentRow>[] = [
-  { key: 'day', label: 'Sana', mobile: 'meta', render: (r) => formatDay(r.dateKey) },
+  { key: 'day', label: 'Sana', mobile: 'meta', render: (r) => <DayCell dateKey={r.dateKey} /> },
   {
     key: 'order',
     label: 'Buyurtma',
     mobile: 'title',
     render: (r) => <span className="font-heading font-extrabold text-ink">#{r.orderNumber}</span>,
   },
-  { key: 'customer', label: 'Mijoz', mobile: 'title', render: (r) => r.customerName || "Noma'lum" },
-  { key: 'phone', label: 'Telefon', mobile: 'sub', render: (r) => <span className="text-gray-dark">{r.phone}</span> },
+  { key: 'customer', label: 'Mijoz', mobile: 'title', render: (r) => <CustomerCell row={r} /> },
+  { key: 'phone', label: 'Telefon', mobile: 'sub', mobileOnly: true, render: (r) => <span className="whitespace-nowrap text-gray-dark">{r.phone}</span> },
   { key: 'driver', label: 'Dastavchik', mobile: 'meta', render: (r) => r.employeeName },
   {
     key: 'due',
     label: 'Summa',
     align: 'right',
     mobile: 'meta',
-    render: (r) => `${formatMoney(r.paidAmount)} / ${formatMoney(r.dueAmount)}`,
+    render: (r) => <PaidOfDue paid={r.paidAmount} due={r.dueAmount} />,
   },
   {
     key: 'method',
@@ -322,28 +338,28 @@ const outstandingColumns: ReportColumn<PaymentRow>[] = [
     label: 'Qoldi',
     align: 'right',
     mobile: 'value',
-    render: (r) => <span className="font-bold text-danger">{formatMoney(r.shortfall)}</span>,
+    render: (r) => <span className="whitespace-nowrap font-bold text-danger">{formatMoney(r.shortfall)}</span>,
   },
   { key: 'action', label: '', align: 'right', mobile: 'value', render: (r) => <SettleButton row={r} /> },
 ]
 
 const discountColumns: ReportColumn<PaymentRow>[] = [
-  { key: 'day', label: 'Sana', mobile: 'meta', render: (r) => formatDay(r.dateKey) },
+  { key: 'day', label: 'Sana', mobile: 'meta', render: (r) => <DayCell dateKey={r.dateKey} /> },
   {
     key: 'order',
     label: 'Buyurtma',
     mobile: 'title',
     render: (r) => <span className="font-heading font-extrabold text-ink">#{r.orderNumber}</span>,
   },
-  { key: 'customer', label: 'Mijoz', mobile: 'title', render: (r) => r.customerName || "Noma'lum" },
-  { key: 'phone', label: 'Telefon', mobile: 'sub', render: (r) => <span className="text-gray-dark">{r.phone}</span> },
+  { key: 'customer', label: 'Mijoz', mobile: 'title', render: (r) => <CustomerCell row={r} /> },
+  { key: 'phone', label: 'Telefon', mobile: 'sub', mobileOnly: true, render: (r) => <span className="whitespace-nowrap text-gray-dark">{r.phone}</span> },
   { key: 'driver', label: 'Kim berdi', mobile: 'meta', render: (r) => r.employeeName },
   {
     key: 'due',
     label: 'Summa',
     align: 'right',
     mobile: 'meta',
-    render: (r) => `${formatMoney(r.paidAmount)} / ${formatMoney(r.dueAmount)}`,
+    render: (r) => <PaidOfDue paid={r.paidAmount} due={r.dueAmount} />,
   },
   {
     key: 'method',
@@ -357,7 +373,7 @@ const discountColumns: ReportColumn<PaymentRow>[] = [
     label: 'Chegirma',
     align: 'right',
     mobile: 'value',
-    render: (r) => <span className="font-bold text-info">{formatMoney(r.shortfall)}</span>,
+    render: (r) => <span className="whitespace-nowrap font-bold text-info">{formatMoney(r.shortfall)}</span>,
   },
 ]
 
@@ -368,7 +384,7 @@ function SettleButton({ row }: { row: PaymentRow }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-primary px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
       >
         <Check size={13} />
         To'landi

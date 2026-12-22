@@ -114,13 +114,13 @@ export function TrendChart({ className }: { className?: string }) {
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="min-w-0 rounded-xl bg-bg px-3 py-2">
-          <div className="text-[11px] font-semibold text-gray-dark">{range} kunda jami</div>
+          <div className="text-[12px] font-semibold text-gray-dark">{range} kunda jami</div>
           <div className="truncate font-heading text-base font-extrabold tabular-nums text-ink" title={fmt(sum)}>
             {trend.isLoading ? '…' : fmt(sum)}
           </div>
         </div>
         <div className="min-w-0 rounded-xl bg-bg px-3 py-2">
-          <div className="text-[11px] font-semibold text-gray-dark">Kuniga o'rtacha</div>
+          <div className="text-[12px] font-semibold text-gray-dark">Kuniga o'rtacha</div>
           <div className="truncate font-heading text-base font-extrabold tabular-nums text-ink" title={fmt(avg)}>
             {trend.isLoading ? '…' : fmt(avg)}
           </div>
@@ -194,7 +194,7 @@ export function TrendChart({ className }: { className?: string }) {
         )}
       </div>
       {metric === 'money' && (
-        <div className="mt-2 flex items-center gap-4 text-[11px] font-semibold text-gray-dark">
+        <div className="mt-2 flex items-center gap-4 text-[12px] font-semibold text-gray-dark">
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: COLORS.primary }} /> Naqd
           </span>

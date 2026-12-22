@@ -49,7 +49,7 @@ export function EmployeeWorkCard({
     <span className="font-bold text-gray">—</span>
   )
   const payLabel = (
-    <span className="text-[11px] font-semibold text-gray-dark">{e.pay ? (isMonth ? 'oylik' : 'ishbay') : 'maosh hisoblanmaydi'}</span>
+    <span className="text-[12px] font-semibold text-gray-dark">{e.pay ? (isMonth ? 'oylik' : 'ishbay') : 'maosh hisoblanmaydi'}</span>
   )
 
   return (
@@ -65,12 +65,12 @@ export function EmployeeWorkCard({
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="min-w-0 truncate font-heading text-[15px] font-extrabold text-ink">{e.fullName}</span>
             {e.status !== 'active' && (
-              <span className="rounded-full bg-bg px-2 py-0.5 text-[10px] font-bold uppercase text-gray-dark">Ishdan ketgan</span>
+              <span className="rounded-full bg-bg px-2 py-0.5 text-[11.5px] font-bold uppercase text-gray-dark">Ishdan ketgan</span>
             )}
             {method ? (
-              <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[11px] font-bold text-brand-primary">{method}</span>
+              <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[12px] font-bold text-brand-primary">{method}</span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-danger-bg px-2 py-0.5 text-[11px] font-extrabold text-danger">
+              <span className="inline-flex items-center gap-1 rounded-full bg-danger-bg px-2 py-0.5 text-[12px] font-extrabold text-danger">
                 <AlertTriangle size={11} />
                 Belgilanmagan
               </span>
@@ -97,7 +97,7 @@ export function EmployeeWorkCard({
                 <span
                   key={s.label}
                   className={cn(
-                    'rounded-lg px-2 py-1 text-[11px] font-semibold',
+                    'rounded-lg px-2 py-1 text-[12px] font-semibold',
                     s.tone === 'danger' ? 'bg-danger-bg text-danger' : 'bg-bg text-ink',
                   )}
                 >
@@ -225,7 +225,7 @@ export function EmployeeWorkCard({
               title={
                 <span className="inline-flex items-center gap-1.5">
                   Qayta yuvdi
-                  <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[10px] font-bold text-warning">haq to'lanmaydi</span>
+                  <span className="rounded-full bg-warning-bg px-2 py-0.5 text-[11.5px] font-bold text-warning">haq to'lanmaydi</span>
                 </span>
               }
               hint={unitsText(rewashed)}
@@ -271,7 +271,7 @@ function Block({ title, hint, children, footer }: { title: ReactNode; hint?: str
 function Mini({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-bg px-3 py-2">
-      <div className="text-[11px] font-semibold text-gray-dark">{label}</div>
+      <div className="text-[12px] font-semibold text-gray-dark">{label}</div>
       <div className="text-sm font-bold text-ink">{value}</div>
     </div>
   )
@@ -284,12 +284,12 @@ function OrderNumbers({ numbers }: { numbers: number[] }) {
   return (
     <div className="flex flex-wrap gap-1">
       {shown.map((n) => (
-        <span key={n} className="rounded-md border border-border px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-gray-dark">
+        <span key={n} className="rounded-md border border-border px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-gray-dark">
           #{n}
         </span>
       ))}
       {numbers.length > shown.length && (
-        <button onClick={() => setAll(true)} className="rounded-md px-1.5 py-0.5 text-[11px] font-bold text-brand-primary hover:bg-brand-primary/10">
+        <button onClick={() => setAll(true)} className="rounded-md px-1.5 py-0.5 text-[12px] font-bold text-brand-primary hover:bg-brand-primary/10">
           yana {numbers.length - shown.length} ta
         </button>
       )}

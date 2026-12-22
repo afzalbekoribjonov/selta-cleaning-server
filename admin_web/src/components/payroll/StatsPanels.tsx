@@ -87,7 +87,7 @@ export function ProductStatsPanel({ products }: { products: ProductStat[] }) {
                     <span className="text-xs font-extrabold" style={{ color: m.color }}>
                       {m.label}
                     </span>
-                    <span className="text-[11px] font-bold text-gray-dark">{countOf(tl)} ta</span>
+                    <span className="text-[12px] font-bold text-gray-dark">{countOf(tl)} ta</span>
                   </div>
                   <div className="mt-1 text-sm font-extrabold leading-snug text-ink">{unitsText(tl)}</div>
                 </div>
@@ -112,7 +112,7 @@ export function ProductStatsPanel({ products }: { products: ProductStat[] }) {
                     <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-bg">
                       <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 3)}%`, backgroundColor: m.color }} />
                     </div>
-                    <span className="shrink-0 text-[11px] font-semibold text-gray-dark">
+                    <span className="shrink-0 text-[12px] font-semibold text-gray-dark">
                       {l.count} ta · {formatMoney(l.price)}
                     </span>
                   </div>
@@ -172,7 +172,7 @@ export function RewashPanel({ employees }: { employees: WorkEmployee[] }) {
                 {e.work.returned.map((l) => (
                   <span
                     key={`${l.name}|${l.tariff}|${l.unit}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-2 py-1 text-[11px] font-semibold text-ink"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-surface px-2 py-1 text-[12px] font-semibold text-ink"
                   >
                     {l.name} · {formatQty(l.amount, l.unit)} {UNIT_LABELS[l.unit]}
                     <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tariffMeta(l.tariff).color }} title={tariffMeta(l.tariff).label} />

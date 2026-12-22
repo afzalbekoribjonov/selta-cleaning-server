@@ -9,7 +9,7 @@ export function TariffChip({ tariff, className }: { tariff: string; className?: 
   const m = tariffMeta(tariff)
   return (
     <span
-      className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold', className)}
+      className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold', className)}
       style={{ color: m.color, backgroundColor: m.bg }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: m.color }} />
@@ -44,7 +44,7 @@ export function WorkLinesTable({
   return (
     <div className="overflow-hidden rounded-xl border border-border">
       <table className="w-full text-sm">
-        <thead className="bg-bg text-[11px] font-bold uppercase tracking-wide text-gray-dark">
+        <thead className="bg-bg text-[12px] font-bold uppercase tracking-wide text-gray-dark">
           <tr>
             <th className="w-full px-3 py-2 text-left">Mahsulot</th>
             <th className="hidden px-2 py-2 text-right sm:table-cell">Soni</th>

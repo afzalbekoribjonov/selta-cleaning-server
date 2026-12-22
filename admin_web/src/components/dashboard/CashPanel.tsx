@@ -64,7 +64,7 @@ export function CashPanel({ date, report }: { date: string; report: DailyReport 
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span>Xodimlar bo'yicha ({report.drivers.length})</span>
           {totals.pendingCount > 0 && (
-            <span className="whitespace-nowrap rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-bold text-warning">
+            <span className="whitespace-nowrap rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-bold text-warning">
               {totals.pendingCount} ta topshirmagan
             </span>
           )}
@@ -97,7 +97,7 @@ export function CashPanel({ date, report }: { date: string; report: DailyReport 
                 {d.expenseAmount > 0 && (
                   <>
                     <MoneyLine icon={Receipt} label="Naqddan chiqim" amount={-d.expenseAmount} />
-                    <div className="truncate pl-[18px] text-[11px] text-gray-dark" title={expenseList(d.expenses)}>
+                    <div className="truncate pl-[18px] text-[12px] text-gray-dark" title={expenseList(d.expenses)}>
                       {expenseList(d.expenses)}
                     </div>
                   </>
@@ -147,7 +147,7 @@ function CashStat({
 }) {
   return (
     <div className="min-w-0 bg-surface px-3.5 py-3">
-      <div className="flex items-start gap-1.5 text-[11px] font-semibold leading-tight text-gray-dark">
+      <div className="flex items-start gap-1.5 text-[12px] font-semibold leading-tight text-gray-dark">
         <Icon size={13} className="mt-px shrink-0" />
         <span className="min-w-0">{label}</span>
       </div>

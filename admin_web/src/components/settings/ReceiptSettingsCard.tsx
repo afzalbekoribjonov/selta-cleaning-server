@@ -206,7 +206,7 @@ export function ReceiptSettingsCard() {
                     <pre
                       key={i}
                       className={`m-0 whitespace-pre font-mono leading-snug text-black ${line.bold ? 'font-bold' : ''} ${
-                        line.large ? 'text-[15px]' : 'text-[11px]'
+                        line.large ? 'text-[15px]' : 'text-[12px]'
                       }`}
                       style={line.large ? { letterSpacing: '0.1em' } : undefined}
                     >

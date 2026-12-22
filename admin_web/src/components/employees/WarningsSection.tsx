@@ -32,7 +32,7 @@ export function WarningsSection({ employeeId }: { employeeId: string }) {
         <Megaphone size={18} className="text-danger" />
         <h2 className="font-heading font-bold text-ink">Ogohlantirishlar</h2>
         {unseen > 0 && (
-          <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-extrabold text-danger">{unseen} ta ko'rilmagan</span>
+          <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[12px] font-extrabold text-danger">{unseen} ta ko'rilmagan</span>
         )}
       </div>
       <p className="mb-4 text-xs text-gray-dark">Nazoratchi bergan ogohlantirishlar va xodim ular bilan tanishgani</p>

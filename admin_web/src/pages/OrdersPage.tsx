@@ -283,7 +283,7 @@ export default function OrdersPage() {
           <option value="onsite">Joyida yuvish</option>
         </select>
 
-        <select value={sortBy} onChange={(e) => update({ sort: e.target.value })} className={selectClass} aria-label="Saralash">
+        <select value={sortBy} onChange={(e) => update({ sort: e.target.value })} className={cn(selectClass, 'sm:w-40')} aria-label="Saralash">
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.key} value={opt.key}>
               {opt.label}
@@ -459,12 +459,13 @@ function OrderRow({
     >
       <td className="px-4 py-3">
         <div className="font-heading font-extrabold text-ink">#{o.orderNumber}</div>
-        <div className="text-[11px] text-gray-dark">{formatDateUz(o.createdAt)}</div>
+        <div className="text-[12px] text-gray-dark">{formatDateUz(o.createdAt)}</div>
       </td>
       <td className="px-4 py-3">
         <div className="font-semibold text-ink [overflow-wrap:anywhere]">{o.customerName || "Noma'lum"}</div>
         <div className="text-xs text-gray-dark">
-          {o.phone} · {o.serviceType === 'onsite' ? 'Joyida yuvish' : 'Olib kelish'}
+          <div className="whitespace-nowrap">{o.phone}</div>
+          <div>{o.serviceType === 'onsite' ? 'Joyida yuvish' : 'Olib kelish'}</div>
         </div>
         {o.lastComment && (
           <div className="mt-1 flex items-start gap-1 text-xs text-gray-dark" title={o.lastComment.text}>
@@ -490,12 +491,12 @@ function OrderRow({
             )}
             <div className="flex flex-wrap gap-1">
               {matched != null && matched > 0 && (
-                <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[11px] font-bold text-brand-primary">
+                <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[12px] font-bold text-brand-primary">
                   {matched} ta {matchedLabel?.toLowerCase()}
                 </span>
               )}
               {o.zeroPriceItemCount > 0 && o.status !== 'done' && (
-                <span className="rounded-full bg-danger-bg px-2 py-0.5 text-[11px] font-bold text-danger">{o.zeroPriceItemCount} o'lchanmagan</span>
+                <span className="rounded-full bg-danger-bg px-2 py-0.5 text-[12px] font-bold text-danger">{o.zeroPriceItemCount} o'lchanmagan</span>
               )}
             </div>
           </div>
@@ -507,17 +508,23 @@ function OrderRow({
         ) : due ? (
           <>
             {formatDateUz(due)}
-            {overdue && <div className="text-[11px] font-bold">kechikmoqda</div>}
+            {overdue && <div className="text-[12px] font-bold">kechikmoqda</div>}
           </>
         ) : (
           '—'
         )}
       </td>
       <td className="px-4 py-3 text-right">
-        <div className="whitespace-nowrap font-heading font-extrabold tabular-nums text-brand-primary">{formatMoney(o.totalPrice)}</div>
-        {o.debtTotal > 0 && <div className="whitespace-nowrap text-[11px] font-bold text-danger">Qarz {formatMoney(o.debtTotal)}</div>}
+        {o.totalPrice > 0 ? (
+          <div className="whitespace-nowrap font-heading font-extrabold tabular-nums text-brand-primary">{formatMoney(o.totalPrice)}</div>
+        ) : (
+          <div className="text-[13px] font-semibold text-gray-dark">{o.status === 'done' ? formatMoney(0) : "Hali o'lchanmagan"}</div>
+        )}
+        {o.debtTotal > 0 && <div className="text-[12px] font-bold leading-tight text-danger">Qarz <span className="whitespace-nowrap">{formatMoney(o.debtTotal)}</span></div>}
         {o.debtTotal === 0 && o.prepaidAmount > 0 && o.status !== 'done' && (
-          <div className="whitespace-nowrap text-[11px] font-bold text-success">Oldindan {formatMoney(o.prepaidAmount)}</div>
+          <div className="text-[12px] font-bold leading-tight text-success">
+            Oldindan <span className="whitespace-nowrap">{formatMoney(o.prepaidAmount)}</span>
+          </div>
         )}
       </td>
     </tr>

@@ -57,7 +57,7 @@ export function OutstandingCard({ className }: { className?: string }) {
       ) : (
         <div className="space-y-2">
           <div className="rounded-xl bg-danger-bg/50 px-3 py-2.5">
-            <div className="text-[11px] font-semibold text-gray-dark">Jami olinmagan</div>
+            <div className="text-[12px] font-semibold text-gray-dark">Jami olinmagan</div>
             <div className="font-heading text-lg font-extrabold tabular-nums text-danger">
               {formatMoney(totals!.debtAmount + totals!.partialAmount)}
             </div>
